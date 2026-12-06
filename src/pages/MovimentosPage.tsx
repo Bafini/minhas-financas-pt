@@ -21,6 +21,7 @@ import DuplicateDialog from '@/components/movimentos/DuplicateDialog';
 import BulkAddDialog from '@/components/movimentos/BulkAddDialog';
 import { cn } from '@/lib/utils';
 import { MacroGroup } from '@/lib/calculations';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 const MACRO_GROUPS: MacroGroup[] = ['Rendimentos', 'Despesas', 'Investimentos'];
 
@@ -32,6 +33,7 @@ const groupBadgeClass: Record<MacroGroup, string> = {
 
 const MovimentosPage: React.FC = () => {
   const { fd } = useDateFormat();
+  const isMobile = useIsMobile();
   const { user, isDemo } = useAuth();
   const { activeUserId, canWrite } = useActiveProfile();
   const [transactions, setTransactions] = useState<TransactionRow[]>([]);
@@ -329,17 +331,80 @@ const MovimentosPage: React.FC = () => {
   const showFormCard = hasCards(formSubcategory, formMacroGroup);
   const formAvailableCards = getAvailableCards(formSubcategory);
 
+
+  // Share the same controls and state between the mobile form and desktop row.
+  const inlineFields = [
+{ label: "Data", control: (
+<Input aria-label="Data" type="date" value={inlineDate} onChange={e => setInlineDate(e.target.value)} className="h-11 text-base md:h-8 md:text-sm min-w-0 w-full md:w-[130px]" />
+) },
+{ label: "Grupo", control: (
+<Select value={inlineMacroGroup} onValueChange={v => { setInlineMacroGroup(v as MacroGroup); setInlineCategory(''); setInlineSubcategory(''); }}>
+                    <SelectTrigger aria-label="Grupo" className="h-11 text-base md:h-8 md:text-xs min-w-0 w-full md:w-[120px]"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {MACRO_GROUPS.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+) },
+{ label: "Categoria", control: (
+<Select value={inlineCategory} onValueChange={v => { setInlineCategory(v); setInlineSubcategory(''); }}>
+                    <SelectTrigger aria-label="Categoria" className="h-11 text-base md:h-8 md:text-xs min-w-0 w-full md:w-[140px]"><SelectValue placeholder="Categoria" /></SelectTrigger>
+                    <SelectContent>
+                      {inlineCatOptions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+) },
+{ label: "Subcategoria", control: (
+<Select value={inlineSubcategory} onValueChange={setInlineSubcategory} disabled={inlineSubcats.length === 0}>
+                    <SelectTrigger aria-label="Subcategoria" className="h-11 text-base md:h-8 md:text-xs min-w-0 w-full md:w-[140px]"><SelectValue placeholder="Subcat." /></SelectTrigger>
+                    <SelectContent>
+                      {inlineSubcats.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+) },
+...(showInlineCard ? [{ label: "Cartão", control: (
+<Select value={inlineFuelCardId || 'none'} onValueChange={v => setInlineFuelCardId(v === 'none' ? '' : v)}>
+                    <SelectTrigger aria-label="Cartão" className="h-11 text-base md:h-8 md:text-xs min-w-0 w-full md:w-[120px]"><SelectValue placeholder="Cartão" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Nenhum</SelectItem>
+                      {inlineAvailableCards.map(fc => (
+                        <SelectItem key={fc.id} value={fc.id}>{fc.card_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+) }] : []),
+{ label: "Valor (€)", control: (
+<Input
+                    type="number"
+                    step="0.01"
+                    placeholder="0.00"
+                    value={inlineAmount}
+                    onChange={e => setInlineAmount(e.target.value)}
+                    className="h-11 text-base md:h-8 md:text-sm text-right min-w-0 w-full md:w-[100px]"
+                    onKeyDown={e => { if (e.key === 'Enter') handleInlineSave(); }}
+                  />
+) },
+{ label: "Evento", control: (
+<Select value={inlineEventLabel || 'none'} onValueChange={v => setInlineEventLabel(v === 'none' ? '' : v)}>
+                    <SelectTrigger aria-label="Evento" className="h-11 text-base md:h-8 md:text-xs min-w-0 w-full md:w-[140px]"><SelectValue placeholder="Evento" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Nenhum</SelectItem>
+                      {eventLabels.map(el => <SelectItem key={el.id} value={el.name}>{el.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+) }
+  ];
+
   const totalPages = Math.ceil(count / pageSize);
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Movimentos</h1>
           <p className="text-sm text-muted-foreground">{count} transações encontradas</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 md:gap-3">
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto">
             <CalendarClock className="h-4 w-4 text-muted-foreground" />
             <span className="text-xs text-muted-foreground">Atualizado até:</span>
             <Input
@@ -354,15 +419,15 @@ const MovimentosPage: React.FC = () => {
               className="h-8 w-[150px] text-sm"
             />
           </div>
-          <Button variant="outline" onClick={() => setBulkOpen(true)}>
+          <Button variant="outline" className="flex-1 md:flex-none" onClick={() => setBulkOpen(true)}>
             <ListPlus className="mr-2 h-4 w-4" />
             Adicionar Vários
           </Button>
-          <Button variant="outline" onClick={() => setInlineOpen(!inlineOpen)}>
+          <Button variant="outline" className="flex-1 md:flex-none" onClick={() => setInlineOpen(!inlineOpen)}>
             <Plus className="mr-2 h-4 w-4" />
             Adicionar Rápido
           </Button>
-          <Button onClick={openNew}>
+          <Button className="w-full md:w-auto" onClick={openNew}>
             <Plus className="mr-2 h-4 w-4" />
             Novo Movimento
           </Button>
@@ -464,6 +529,22 @@ const MovimentosPage: React.FC = () => {
         </CardContent>
       </Card>
 
+      {inlineOpen && isMobile && (
+        <section aria-label="Adicionar Rápido" className="min-w-0 space-y-4 border-y py-4">
+          <h2 className="font-semibold">Adicionar Rápido</h2>
+          {inlineFields.map(field => (
+            <div key={field.label} className="min-w-0 space-y-2">
+              <Label>{field.label}</Label>
+              {field.control}
+            </div>
+          ))}
+          <div className="flex flex-col gap-2">
+            <Button onClick={handleInlineSave}><Check className="mr-2 h-4 w-4" />Guardar</Button>
+            <Button variant="outline" onClick={() => setInlineOpen(false)}>Cancelar</Button>
+          </div>
+        </section>
+      )}
+
       {/* Table */}
       <Card className="glass-surface overflow-hidden">
         <Table>
@@ -479,77 +560,14 @@ const MovimentosPage: React.FC = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {/* Inline add row */}
-            {inlineOpen && (
+            {/* Inline add row (desktop) */}
+            {inlineOpen && !isMobile && (
               <TableRow className="bg-muted/30">
-                <TableCell>
-                  <Input type="date" value={inlineDate} onChange={e => setInlineDate(e.target.value)} className="h-8 text-sm w-[130px]" />
-                </TableCell>
-                <TableCell>
-                  <Select value={inlineMacroGroup} onValueChange={v => { setInlineMacroGroup(v as MacroGroup); setInlineCategory(''); setInlineSubcategory(''); }}>
-                    <SelectTrigger className="h-8 text-xs w-[120px]"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {MACRO_GROUPS.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Select value={inlineCategory} onValueChange={v => { setInlineCategory(v); setInlineSubcategory(''); }}>
-                    <SelectTrigger className="h-8 text-xs w-[140px]"><SelectValue placeholder="Categoria" /></SelectTrigger>
-                    <SelectContent>
-                      {inlineCatOptions.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Select value={inlineSubcategory} onValueChange={setInlineSubcategory} disabled={inlineSubcats.length === 0}>
-                    <SelectTrigger className="h-8 text-xs w-[140px]"><SelectValue placeholder="Subcat." /></SelectTrigger>
-                    <SelectContent>
-                      {inlineSubcats.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                {showInlineCard && (
-                <TableCell>
-                  <Select value={inlineFuelCardId || 'none'} onValueChange={v => setInlineFuelCardId(v === 'none' ? '' : v)}>
-                    <SelectTrigger className="h-8 text-xs w-[120px]"><SelectValue placeholder="Cartão" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhum</SelectItem>
-                      {inlineAvailableCards.map(fc => (
-                        <SelectItem key={fc.id} value={fc.id}>{fc.card_name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                )}
-                <TableCell>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    placeholder="0.00"
-                    value={inlineAmount}
-                    onChange={e => setInlineAmount(e.target.value)}
-                    className="h-8 text-sm text-right w-[100px]"
-                    onKeyDown={e => { if (e.key === 'Enter') handleInlineSave(); }}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Select value={inlineEventLabel || 'none'} onValueChange={v => setInlineEventLabel(v === 'none' ? '' : v)}>
-                    <SelectTrigger className="h-8 text-xs w-[140px]"><SelectValue placeholder="Evento" /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Nenhum</SelectItem>
-                      {eventLabels.map(el => <SelectItem key={el.id} value={el.name}>{el.name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </TableCell>
+                {inlineFields.map(field => <TableCell key={field.label}>{field.control}</TableCell>)}
                 <TableCell>
                   <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-income" onClick={handleInlineSave}>
-                      <Check className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setInlineOpen(false)}>
-                      <X className="h-3.5 w-3.5" />
-                    </Button>
+                    <Button variant="ghost" size="icon" aria-label="Guardar movimento rápido" className="h-7 w-7 text-income" onClick={handleInlineSave}><Check className="h-3.5 w-3.5" /></Button>
+                    <Button variant="ghost" size="icon" aria-label="Cancelar movimento rápido" className="h-7 w-7" onClick={() => setInlineOpen(false)}><X className="h-3.5 w-3.5" /></Button>
                   </div>
                 </TableCell>
               </TableRow>
@@ -610,14 +628,14 @@ const MovimentosPage: React.FC = () => {
 
       {/* Edit/New Sheet */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="overflow-y-auto">
-          <SheetHeader>
+        <SheetContent className="flex h-[100dvh] w-full flex-col overflow-hidden p-4 sm:max-w-sm sm:p-6">
+          <SheetHeader className="shrink-0 pr-8 text-left">
             <SheetTitle>{newTx ? 'Novo Movimento' : 'Editar Movimento'}</SheetTitle>
           </SheetHeader>
-          <div className="mt-6 space-y-4">
+          <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
             <div className="space-y-2">
               <Label>Data</Label>
-              <Input type="date" value={formDate} onChange={e => setFormDate(e.target.value)} />
+              <Input aria-label="Data" className="min-w-0 w-full text-base md:text-sm" type="date" value={formDate} onChange={e => setFormDate(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label>Grupo</Label>
@@ -666,7 +684,7 @@ const MovimentosPage: React.FC = () => {
             )}
             <div className="space-y-2">
               <Label>Valor (€)</Label>
-              <Input type="number" step="0.01" value={formAmount} onChange={e => setFormAmount(e.target.value)} />
+              <Input aria-label="Valor (€)" className="text-base md:text-sm" type="number" step="0.01" value={formAmount} onChange={e => setFormAmount(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label>Evento</Label>
@@ -678,10 +696,10 @@ const MovimentosPage: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex gap-2 pt-4">
-              <Button onClick={handleSave} className="flex-1">Guardar</Button>
-              <Button variant="outline" onClick={() => setSheetOpen(false)}>Cancelar</Button>
-            </div>
+          </div>
+          <div className="flex shrink-0 gap-2 border-t pt-3 pb-[env(safe-area-inset-bottom)]">
+            <Button onClick={handleSave} className="flex-1">Guardar</Button>
+            <Button variant="outline" onClick={() => setSheetOpen(false)}>Cancelar</Button>
           </div>
         </SheetContent>
       </Sheet>
