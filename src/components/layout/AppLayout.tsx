@@ -31,7 +31,7 @@ const AppLayout: React.FC = () => {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         <header className="flex h-12 items-center border-b px-4 md:hidden">
           <SidebarTrigger />
           <span className="ml-3 text-sm font-semibold">Finanças</span>

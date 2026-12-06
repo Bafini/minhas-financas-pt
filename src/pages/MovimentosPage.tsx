@@ -374,6 +374,7 @@ const MovimentosPage: React.FC = () => {
 ) }] : []),
 { label: "Valor (€)", control: (
 <Input
+                    aria-label="Valor (€)"
                     type="number"
                     step="0.01"
                     placeholder="0.00"
