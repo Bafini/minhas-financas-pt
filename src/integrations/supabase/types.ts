@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.4"
   }
   public: {
     Tables: {
@@ -26,6 +26,7 @@ export type Database = {
           source: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string | null
@@ -58,6 +59,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bank_source: string
           id?: string
@@ -86,6 +88,7 @@ export type Database = {
           user_id: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category_id?: string | null
@@ -133,6 +136,7 @@ export type Database = {
           subcategory_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_id: string
           created_at?: string | null
@@ -174,6 +178,7 @@ export type Database = {
           sort_order: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           group_type: Database["public"]["Enums"]["macro_group"]
@@ -204,6 +209,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           color?: string | null
           created_at?: string | null
@@ -239,6 +245,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           card_name: string
           card_type?: string
@@ -284,18 +291,19 @@ export type Database = {
           id: string
           import_id: string
           is_duplicate: boolean | null
-          raw_data: Json
+          raw_data: NonNullable<Json>
           row_number: number
           status: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           error_message?: string | null
           id?: string
           import_id: string
           is_duplicate?: boolean | null
-          raw_data: Json
+          raw_data: NonNullable<Json>
           row_number: number
           status?: string | null
           user_id: string
@@ -306,7 +314,7 @@ export type Database = {
           id?: string
           import_id?: string
           is_duplicate?: boolean | null
-          raw_data?: Json
+          raw_data?: NonNullable<Json>
           row_number?: number
           status?: string | null
           user_id?: string
@@ -341,6 +349,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           auto_learned?: boolean
           bank_source?: string
@@ -394,6 +403,7 @@ export type Database = {
           total_rows: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           bank_source?: string | null
           created_at?: string | null
@@ -431,6 +441,7 @@ export type Database = {
           target_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -466,6 +477,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string | null
@@ -510,6 +522,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category_id?: string | null
@@ -564,21 +577,22 @@ export type Database = {
       saved_filters: {
         Row: {
           created_at: string | null
-          filter_config: Json
+          filter_config: NonNullable<Json>
           id: string
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
-          filter_config: Json
+          filter_config: NonNullable<Json>
           id?: string
           name: string
           user_id: string
         }
         Update: {
           created_at?: string | null
-          filter_config?: Json
+          filter_config?: NonNullable<Json>
           id?: string
           name?: string
           user_id?: string
@@ -595,6 +609,7 @@ export type Database = {
           sort_order: number | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           category_id: string
           created_at?: string | null
@@ -629,6 +644,7 @@ export type Database = {
           update_offset: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id: number
           update_offset?: number
@@ -652,6 +668,7 @@ export type Database = {
           mode: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active_card_id?: string | null
           chat_id?: number | null
@@ -699,6 +716,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           auto_generated?: boolean | null
