@@ -3,3 +3,7 @@
 - [x] Adaptar Adicionar Vários e Duplicar.
 - [x] Adaptar Adicionar Rápido mantendo os mesmos campos e estado.
 - [x] Verificar os formulários em 360 × 602, 390 × 844 e 1280 × 900, incluindo gravação com conta de teste.
+
+# Installable mobile app
+- [x] Add home-screen manifest, matching icons and app metadata without offline caching.
+- [x] Verify icons, mobile navigation and signed-in entry at 390 × 844 and 412 × 915; physical installation remains a post-publication phone check.
