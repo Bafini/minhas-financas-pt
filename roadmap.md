@@ -11,3 +11,6 @@
 # Job history retention
 - [x] Remove job history older than seven days and schedule daily cleanup.
 - [x] Verify initial cleanup (about 380,000 old entries removed), active daily schedule and successful vacuum. Final size recheck unavailable because the database query service timed out.
+
+# Job history space
+- [x] Compact the job history log (435 MB to 6.8 MB; database 477 MB to 49 MB) and verify entries, jobs and movements unchanged.
