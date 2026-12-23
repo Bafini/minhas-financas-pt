@@ -6,3 +6,9 @@
 # Home-screen support
 - Keep installability manifest-only with stable root id, scope and start URL; no app-shell service worker is needed without an explicit offline requirement.
 - Serve installation icons as local public PNG files so manifest and Apple head links resolve directly without asset-pointer parsing.
+
+# Categorization
+- Every entry path (bank import, generic CSV, Telegram, manual rule creation, reclassification) categorizes through `src/lib/categorization/engine.ts`; bank readers only parse and normalize, so a new bank or banking connection adds no matching logic.
+- Keep `engine.ts` free of imports and keep `supabase/functions/telegram-poll/categorizationEngine.ts` a byte-for-byte copy (a test enforces it); server functions cannot import from `src/`.
+- Write a rule's `conditions` and its previous `match_field`/`match_pattern` together (`conditionsToLegacy`), because the per-user engine setting can still select the previous matching.
+- Change the movement and rule schema additively; dashboards and budgets rely on positive amounts plus `macro_group`, so direction is stored beside the amount, never as its sign.

@@ -47,7 +47,8 @@ const CategorizationRulesTab: React.FC<Props> = ({ userId }) => {
   const recQ = useQuery({ queryKey: ['rule-recurrings', userId], queryFn: () => fetchRecurringRules(userId).catch(() => []) });
   const modeQ = useQuery({ queryKey: ['engine-mode', userId], queryFn: () => fetchEngineMode(userId) });
   const [countsRequested, setCountsRequested] = useState(false);
-  const txQ = useQuery({ queryKey: ['rule-txs', userId], queryFn: () => fetchTransactionsForRules(userId), enabled: countsRequested, staleTime: 60_000 });
+  // Movements change outside this tab (imports, manual edits), so they are always read fresh when asked for.
+  const txQ = useQuery({ queryKey: ['rule-txs', userId], queryFn: () => fetchTransactionsForRules(userId), enabled: countsRequested, staleTime: 0, refetchOnMount: 'always' });
 
   const rules = rulesQ.data || [];
   const categories = (catsQ.data as any[]) || [];
@@ -56,7 +57,7 @@ const CategorizationRulesTab: React.FC<Props> = ({ userId }) => {
   const unified = mode === 'unified';
 
   const loadTransactions = useCallback(
-    (): Promise<RuleTx[]> => qc.fetchQuery({ queryKey: ['rule-txs', userId], queryFn: () => fetchTransactionsForRules(userId), staleTime: 60_000 }),
+    (): Promise<RuleTx[]> => qc.fetchQuery({ queryKey: ['rule-txs', userId], queryFn: () => fetchTransactionsForRules(userId), staleTime: 0 }),
     [qc, userId]
   );
   const reloadRules = () => qc.invalidateQueries({ queryKey: ['import-rules', userId] });
@@ -64,7 +65,7 @@ const CategorizationRulesTab: React.FC<Props> = ({ userId }) => {
 
   const categoryName = useMemo(() => makeCategoryNames(categories), [categories]);
   const analysis = useMemo(() => analyzeRules(rules), [rules]);
-  const counts = useMemo(() => (txQ.data ? countWins(rules, txQ.data) : null), [rules, txQ.data]);
+  const counts = useMemo(() => (countsRequested && txQ.data && !txQ.isFetching ? countWins(rules, txQ.data) : null), [rules, txQ.data, txQ.isFetching, countsRequested]);
   const accounts = useMemo(() => [...new Set(rules.map(r => r.account_ref).filter(Boolean) as string[])].sort(), [rules]);
 
   const filtered = useMemo(() => {

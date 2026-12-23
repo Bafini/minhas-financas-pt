@@ -14,3 +14,11 @@
 
 # Job history space
 - [x] Compact the job history log (435 MB to 6.8 MB; database 477 MB to 49 MB) and verify entries, jobs and movements unchanged.
+
+# Unified categorization rules
+- [x] Additive movement and rule model, with existing rules translated and existing categories marked protected.
+- [x] Central engine with tests; previous matching and new engine give the same result on all 323 rules and 7,849 movements.
+- [x] Single rules section: editor, test, duplicate, make global, conflicts, migration preview, reclassification with dry run.
+- [x] Bank import, generic CSV, Telegram and manual rule creation use the engine; checked end to end with a test account for CGD, Revolut and WiZink files.
+- [ ] Owner activates the unified engine in "Pré-visualização da migração" (waits on the user's validation).
+- [ ] Retire the previous rule fields after the user confirms the unified engine (waits on the activation above).

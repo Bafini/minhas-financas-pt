@@ -142,6 +142,15 @@ const BankImportTab: React.FC<BankImportTabProps> = ({ userId }) => {
       toast.warning(`${parsed.errors.length} avisos durante a leitura`);
     }
 
+    // Read the rules and the engine in use at analysis time, so rules created a moment ago already count.
+    let activeRules = rules;
+    let activeMode = engineMode;
+    try {
+      [activeRules, activeMode] = await Promise.all([fetchImportRules(userId), fetchEngineMode(userId)]);
+      setRules(activeRules);
+      setEngineMode(activeMode);
+    } catch { /* keep what was loaded with the page */ }
+
     const existing = await fetchAllRows((sb) =>
       sb.from('transactions')
         .select('id, date, amount, external_ref, notes, bank_source, category_id')
@@ -225,7 +234,7 @@ const BankImportTab: React.FC<BankImportTabProps> = ({ userId }) => {
     };
 
     const preview: PreviewRow[] = parsed.rows.map((r, i) => {
-      const match = findMatchingRule(r, rules, engineMode);
+      const match = findMatchingRule(r, activeRules, activeMode);
       const isExisting = existingSet.has(`${r.date}|${Math.abs(r.amount).toFixed(2)}|${r.bankSource}|${r.externalRef}`);
       const macroGroup: MacroGroup =
         match?.rule.macro_group ||
