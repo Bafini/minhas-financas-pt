@@ -28,6 +28,13 @@ export function parseCgdCsv(text: string): CgdParseResult {
     return { rows: [], errors: ['Cabeçalho CGD não encontrado'] };
   }
 
+  // Account number, when the file states it above the table ("Conta ;0123...").
+  let accountRef: string | undefined;
+  for (let i = 0; i < headerIdx; i++) {
+    const m = lines[i].match(/^\s*conta[^;]*;\s*([^;]+)/i);
+    if (m && /\d{4,}/.test(m[1])) { accountRef = m[1].trim(); break; }
+  }
+
   for (let i = headerIdx + 1; i < lines.length; i++) {
     const line = lines[i].trim();
     if (!line) continue;
@@ -54,6 +61,10 @@ export function parseCgdCsv(text: string): CgdParseResult {
       rawType: cols[7] || undefined,
       bankSource: 'cgd',
       externalRef: description,
+      currency: 'EUR',
+      valueDate: parseDate(cols[1] || '') || undefined,
+      transactionType: cols[7] || undefined,
+      accountRef,
     });
   }
 

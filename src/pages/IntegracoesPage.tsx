@@ -19,10 +19,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { Upload, Download, FileText, AlertTriangle, CheckCircle2, Loader2, Settings2 } from 'lucide-react';
 import BankImportTab from '@/components/integracoes/BankImportTab';
-import ImportRulesTab from '@/components/integracoes/ImportRulesTab';
+import CategorizationRulesTab from '@/components/integracoes/CategorizationRulesTab';
 import { cn } from '@/lib/utils';
 import { MacroGroup } from '@/lib/calculations';
 import { SEED_CATEGORIES } from '@/lib/seeds';
+import { fetchEngineMode, fetchImportRules, findMatchingRule, ImportRule } from '@/lib/importRules';
 
 /* ── Import types ── */
 interface ParsedRow {
@@ -210,6 +211,11 @@ const ImportTab: React.FC<{ userId: string; dateFormat: DateFormatType }> = ({ u
     if (importError || !importRecord) { toast.error('Erro ao criar registo de importação'); setStep('preview'); return; }
 
     const cats = await fetchCategories(userId);
+    // Rows without a category in the file go through the same rule engine as every other entry path.
+    let engineRules: ImportRule[] = [];
+    try {
+      if ((await fetchEngineMode(userId)) === 'unified') engineRules = await fetchImportRules(userId);
+    } catch { engineRules = []; }
     const toImport = rows.filter(r => !r.error && !(r.isDuplicate && ignoreDuplicates));
     setImportTotal(toImport.length); setImportProgress(0);
     let imported = 0;
@@ -240,10 +246,28 @@ const ImportTab: React.FC<{ userId: string; dateFormat: DateFormatType }> = ({ u
         }
       }
 
+      let macroGroup = row.macroGroup;
+      let ruleId: string | null = null;
+      if (!row.categoria && row.notas && engineRules.length > 0) {
+        const abs = Math.abs(row.parsedAmount!);
+        const match = findMatchingRule({
+          date: row.parsedDate!, description: row.notas, bankSource: 'manual', externalRef: row.notas,
+          amount: row.macroGroup === 'Rendimentos' ? abs : -abs,
+        }, engineRules);
+        if (match && match.rule.rule_type === 'categorize' && match.rule.category_id) {
+          categoryId = match.rule.category_id;
+          subcategoryId = match.rule.subcategory_id;
+          macroGroup = match.rule.macro_group || macroGroup;
+          ruleId = match.rule.id;
+        }
+      }
+
       const { error } = await supabase.from('transactions').insert({
         user_id: userId, date: row.parsedDate!, amount: row.parsedAmount!, notes: row.notas || null,
-        category_id: categoryId, subcategory_id: subcategoryId, macro_group: row.macroGroup,
+        category_id: categoryId, subcategory_id: subcategoryId, macro_group: macroGroup,
         import_id: importRecord.id, is_duplicate: row.isDuplicate,
+        original_description: row.notas || null, ingestion_source: 'csv_import',
+        ...(ruleId ? { categorization_method: 'rule', categorized_by_rule_id: ruleId, categorized_at: new Date().toISOString() } : {}),
       });
       if (error) errors++; else imported++;
       setImportProgress(i + 1);
@@ -381,7 +405,7 @@ const IntegracoesPage: React.FC = () => {
       <Tabs defaultValue="bank" className="space-y-4">
         <TabsList>
           <TabsTrigger value="bank"><Upload className="mr-2 h-4 w-4" />Importar Banco</TabsTrigger>
-          <TabsTrigger value="rules"><Settings2 className="mr-2 h-4 w-4" />Regras</TabsTrigger>
+          <TabsTrigger value="rules"><Settings2 className="mr-2 h-4 w-4" />Regras de Categorização</TabsTrigger>
           <TabsTrigger value="legacy"><FileText className="mr-2 h-4 w-4" />Importar (genérico)</TabsTrigger>
           <TabsTrigger value="export"><Download className="mr-2 h-4 w-4" />Exportar</TabsTrigger>
         </TabsList>
@@ -389,7 +413,7 @@ const IntegracoesPage: React.FC = () => {
           <BankImportTab userId={activeUserId} />
         </TabsContent>
         <TabsContent value="rules" className="space-y-4">
-          <ImportRulesTab userId={activeUserId} />
+          <CategorizationRulesTab userId={activeUserId} />
         </TabsContent>
         <TabsContent value="legacy" className="space-y-4">
           <ImportTab userId={activeUserId} dateFormat={dateFormat} />

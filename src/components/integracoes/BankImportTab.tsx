@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { fetchCategories, fetchRecurringRules } from '@/lib/queries';
 import { fetchAllRows } from '@/lib/supabaseHelpers';
 import { parseBankFile, ParsedBankRow, BankSource } from '@/lib/bankParsers';
-import { fetchImportRules, findMatchingRule, learnCategorizeRule, createIgnoreRule, normalizeDescription, ImportRule } from '@/lib/importRules';
+import { fetchImportRules, findMatchingRule, learnCategorizeRule, createIgnoreRule, normalizeDescription, fetchEngineMode, EngineMode, ImportRule } from '@/lib/importRules';
 import { MacroGroup } from '@/lib/calculations';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -74,6 +74,7 @@ const BankImportTab: React.FC<BankImportTabProps> = ({ userId }) => {
   const [rows, setRows] = useState<PreviewRow[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [rules, setRules] = useState<ImportRule[]>([]);
+  const [engineMode, setEngineMode] = useState<EngineMode>('legacy');
   const [importProgress, setImportProgress] = useState(0);
   const [importTotal, setImportTotal] = useState(0);
   const [result, setResult] = useState<{ imported: number; ignored: number; duplicates: number; errors: number; skippedByDate: number } | null>(null);
@@ -92,6 +93,7 @@ const BankImportTab: React.FC<BankImportTabProps> = ({ userId }) => {
   useEffect(() => {
     fetchCategories(userId).then(setCategories);
     fetchImportRules(userId).then(setRules).catch(() => setRules([]));
+    fetchEngineMode(userId).then(setEngineMode).catch(() => setEngineMode('legacy'));
     fetchRecurringRules(userId).then(setRecurrings).catch(() => setRecurrings([]));
     supabase.from('bank_update_dates').select('bank_source, last_date').eq('user_id', userId)
       .then(({ data }) => {
@@ -223,7 +225,7 @@ const BankImportTab: React.FC<BankImportTabProps> = ({ userId }) => {
     };
 
     const preview: PreviewRow[] = parsed.rows.map((r, i) => {
-      const match = findMatchingRule(r, rules);
+      const match = findMatchingRule(r, rules, engineMode);
       const isExisting = existingSet.has(`${r.date}|${Math.abs(r.amount).toFixed(2)}|${r.bankSource}|${r.externalRef}`);
       const macroGroup: MacroGroup =
         match?.rule.macro_group ||
@@ -296,7 +298,7 @@ const BankImportTab: React.FC<BankImportTabProps> = ({ userId }) => {
       setLastImported([]);
     }
     setStep('preview');
-  }, [file, bank, userId, rules, recurrings, defaultDivergenceResolution]);
+  }, [file, bank, userId, rules, engineMode, recurrings, defaultDivergenceResolution]);
 
   const updateRow = (rowId: number, patch: Partial<PreviewRow>) => {
     setRows(prev => prev.map(r => r.rowId === rowId ? { ...r, ...patch } : r));
@@ -393,11 +395,30 @@ const BankImportTab: React.FC<BankImportTabProps> = ({ userId }) => {
         replacedAutoIds.add(row.replacesAutoId);
       }
 
+      // The category came from a rule only when the user left the rule's suggestion untouched.
+      const matchedRule = row.matchedRuleId ? rules.find(r => r.id === row.matchedRuleId) : null;
+      const keptRuleChoice = !!matchedRule && !!row.categoryId
+        && matchedRule.category_id === row.categoryId
+        && (matchedRule.subcategory_id || null) === (row.subcategoryId || null);
+
       const { error } = await supabase.from('transactions').insert({
         user_id: userId,
         date: row.date,
         amount: finalAmount,
         notes: finalNotes,
+        original_description: row.description,
+        normalized_description: normalizeDescription(row.description),
+        counterparty: row.counterparty || null,
+        booking_date: row.bookingDate || null,
+        value_date: row.valueDate || null,
+        currency: row.currency || 'EUR',
+        direction: row.amount >= 0 ? 'credit' : 'debit',
+        transaction_type: row.transactionType || row.rawType || null,
+        account_ref: row.accountRef || null,
+        ingestion_source: 'statement_import',
+        categorization_method: row.categoryId ? (keptRuleChoice ? 'rule' : 'manual') : null,
+        categorized_by_rule_id: keptRuleChoice ? matchedRule!.id : null,
+        categorized_at: row.categoryId ? new Date().toISOString() : null,
         category_id: row.categoryId,
         subcategory_id: row.subcategoryId,
         macro_group: row.macroGroup,

@@ -7,6 +7,7 @@ import { useDateFormat } from '@/contexts/DateFormatContext';
 import { fetchFuelCards, recalculateFuelCardIncome, FuelCard, getCardsForSubcategory, hasCardsForSubcategory } from '@/lib/fuelCardHelpers';
 import { supabase } from '@/integrations/supabase/client';
 import { logAudit } from '@/lib/auditLogger';
+import { saveRule, normalizeDescription } from '@/lib/importRules';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Search, ChevronLeft, ChevronRight, Pencil, Trash2, Plus, Check, X, CalendarClock, Copy, ListPlus } from 'lucide-react';
@@ -66,6 +68,8 @@ const MovimentosPage: React.FC = () => {
   const [formSubcategory, setFormSubcategory] = useState('');
   const [formMacroGroup, setFormMacroGroup] = useState<MacroGroup>('Despesas');
   const [formFuelCardId, setFormFuelCardId] = useState('');
+  const [formCreateRule, setFormCreateRule] = useState(false);
+  const [formRuleScope, setFormRuleScope] = useState<'all' | 'bank' | 'account'>('all');
 
   // Inline add row
   const [inlineOpen, setInlineOpen] = useState(false);
@@ -145,6 +149,8 @@ const MovimentosPage: React.FC = () => {
   useEffect(() => { loadData(); }, [loadData]);
 
   const openEdit = (tx: TransactionRow) => {
+    setFormCreateRule(false);
+    setFormRuleScope('all');
     setEditTx(tx);
     setNewTx(false);
     setFormDate(tx.date);
@@ -158,6 +164,7 @@ const MovimentosPage: React.FC = () => {
   };
 
   const openNew = () => {
+    setFormCreateRule(false);
     setEditTx(null);
     setNewTx(true);
     setFormDate(new Date().toISOString().split('T')[0]);
@@ -169,6 +176,10 @@ const MovimentosPage: React.FC = () => {
     setFormFuelCardId('');
     setSheetOpen(true);
   };
+
+  // Description a reusable rule can be built from (only movements that carry one).
+  const ruleSourceText = editTx ? normalizeDescription((editTx as any).original_description || editTx.notes || '') : '';
+  const canOfferRule = !!editTx && ruleSourceText.length >= 3 && !!formCategory;
 
   const handleSave = async () => {
     if (!user) return;
@@ -196,6 +207,28 @@ const MovimentosPage: React.FC = () => {
         if (error) throw error;
         logAudit({ userId: activeUserId, action: 'update', entityType: 'transaction', entityId: editTx.id, oldData, newData: payload, source: 'manual' });
         toast.success('Movimento atualizado');
+        if (formCreateRule && canOfferRule) {
+          const bankSource = (editTx as any).bank_source as string | null;
+          const accountRef = (editTx as any).account_ref as string | null;
+          try {
+            await saveRule(activeUserId, {
+              name: ruleSourceText.slice(0, 80),
+              rule_type: 'categorize',
+              is_active: true,
+              priority: 100,
+              bank_source: formRuleScope === 'all' || !bankSource ? 'all' : bankSource,
+              account_ref: formRuleScope === 'account' && bankSource ? accountRef : null,
+              conditions: { match: 'all', items: [{ field: 'description', op: 'contains', value: ruleSourceText }] },
+              category_id: formCategory,
+              subcategory_id: formSubcategory || null,
+              macro_group: formMacroGroup as MacroGroup,
+              recurring_rule_id: null,
+            });
+            toast.success('Regra criada para movimentos semelhantes');
+          } catch (ruleErr: any) {
+            toast.error(`Movimento guardado, mas a regra não foi criada: ${ruleErr.message}`);
+          }
+        }
       }
       // Recalculate fuel card income for this month if a fuel card was involved
       if (fuelCardIdValue || (editTx && editTx.fuel_card_id)) {
@@ -697,6 +730,27 @@ const MovimentosPage: React.FC = () => {
                 </SelectContent>
               </Select>
             </div>
+            {canOfferRule && (
+              <div className="space-y-2 rounded-md border p-3">
+                <div className="flex items-start gap-2">
+                  <Checkbox id="create-rule" checked={formCreateRule} onCheckedChange={v => setFormCreateRule(!!v)} />
+                  <div className="min-w-0">
+                    <Label htmlFor="create-rule" className="cursor-pointer">Criar regra para movimentos semelhantes</Label>
+                    <p className="truncate text-xs text-muted-foreground" title={ruleSourceText}>Descrição contém «{ruleSourceText}»</p>
+                  </div>
+                </div>
+                {formCreateRule && (
+                  <Select value={formRuleScope} onValueChange={v => setFormRuleScope(v as 'all' | 'bank' | 'account')}>
+                    <SelectTrigger aria-label="Âmbito da regra"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Todos os bancos</SelectItem>
+                      {(editTx as any)?.bank_source && <SelectItem value="bank">Só este banco ({String((editTx as any).bank_source).toUpperCase()})</SelectItem>}
+                      {(editTx as any)?.bank_source && (editTx as any)?.account_ref && <SelectItem value="account">Só esta conta ({(editTx as any).account_ref})</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex shrink-0 gap-2 border-t pt-3 pb-[env(safe-area-inset-bottom)]">
             <Button onClick={handleSave} className="flex-1">Guardar</Button>

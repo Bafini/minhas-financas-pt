@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { matchRule } from './categorizationEngine.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/telegram';
 const MAX_RUNTIME_MS = 55_000;
@@ -512,11 +513,43 @@ async function processMessage(
   const activeCardId = userLink.active_card_id;
   const today = new Date().toISOString().split('T')[0];
 
-  // Fuzzy match subcategory from notes
   let categoryId: string | null = null;
   let subcategoryId: string | null = null;
+  let matchedRuleId: string | null = null;
+  let categorizationMethod: string | null = null;
 
+  // Categorization rules first (global rules only: a Telegram entry belongs to no bank).
   if (notes) {
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('categorization_engine')
+      .eq('user_id', userId)
+      .maybeSingle();
+    if (profile?.categorization_engine === 'unified') {
+      const { data: ruleRows } = await supabase
+        .from('import_rules')
+        .select('id, is_active, priority, bank_source, account_ref, conditions, created_at, category_id, subcategory_id, macro_group')
+        .eq('user_id', userId)
+        .eq('is_active', true)
+        .eq('rule_type', 'categorize')
+        .eq('bank_source', 'all')
+        .not('category_id', 'is', null);
+      const candidates = (ruleRows || []).filter((r: any) => r.conditions && (!r.macro_group || r.macro_group === mode));
+      const rule: any = matchRule(
+        { description: notes, amount: mode === 'Rendimentos' ? amount : -amount, bankSource: 'telegram' },
+        candidates as any,
+      );
+      if (rule) {
+        categoryId = rule.category_id;
+        subcategoryId = rule.subcategory_id;
+        matchedRuleId = rule.id;
+        categorizationMethod = 'rule';
+      }
+    }
+  }
+
+  // Fallback: match a subcategory name in the notes
+  if (notes && !categoryId) {
     const { data: subcats } = await supabase
       .from('subcategories')
       .select('id, name, category_id, categories(group_type)')
@@ -536,6 +569,7 @@ async function processMessage(
       if (match) {
         subcategoryId = match.id;
         categoryId = match.category_id;
+        categorizationMethod = 'name_match';
       }
     }
   }
@@ -552,6 +586,7 @@ async function processMessage(
 
     if (cats && cats.length > 0) {
       categoryId = cats[0].id;
+      categorizationMethod = 'fallback';
     }
   }
 
@@ -566,6 +601,11 @@ async function processMessage(
     notes: notes || 'Via Telegram',
     auto_generated: true,
     fuel_card_id: activeCardId,
+    original_description: notes,
+    ingestion_source: 'telegram',
+    categorization_method: categoryId ? categorizationMethod : null,
+    categorized_by_rule_id: matchedRuleId,
+    categorized_at: categoryId ? new Date().toISOString() : null,
   };
 
   const { data: insertedTx, error: insertErr } = await supabase

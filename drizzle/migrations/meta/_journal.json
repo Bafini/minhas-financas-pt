@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797983612523,
+      "tag": "0000_unified_categorization_model",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797983703848,
+      "tag": "0001_transaction_categorization_meta_trigger",
+      "breakpoints": true
+    }
+  ]
+}

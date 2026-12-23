@@ -41,6 +41,11 @@ export function parseRevolutCsv(text: string): RevolutParseResult {
       rawType,
       bankSource: 'revolut',
       externalRef: `${rawType}|${description}`,
+      currency: row['Currency'] || undefined,
+      bookingDate: parseDate(row['Completed Date'] || '') || undefined,
+      counterparty: description || undefined,
+      transactionType: rawType || undefined,
+      accountRef: row['Product'] || undefined,
     });
   });
 

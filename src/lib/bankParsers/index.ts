@@ -12,6 +12,14 @@ export interface ParsedBankRow {
   rawType?: string;      // bank's own type (Card Payment, Transfer...)
   bankSource: BankSource;
   externalRef: string;   // stable identifier for dedup (usually description)
+  // Optional normalized details; each reader fills what its format provides.
+  currency?: string;
+  bookingDate?: string;       // ISO
+  valueDate?: string;         // ISO
+  counterparty?: string;
+  transactionType?: string;
+  accountRef?: string;
+  mcc?: string;
 }
 
 export interface ParseResult {

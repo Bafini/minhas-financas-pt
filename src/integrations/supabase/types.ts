@@ -331,9 +331,11 @@ export type Database = {
       }
       import_rules: {
         Row: {
+          account_ref: string | null
           auto_learned: boolean
           bank_source: string
           category_id: string | null
+          conditions: Json | null
           created_at: string
           hit_count: number
           id: string
@@ -342,6 +344,7 @@ export type Database = {
           macro_group: Database["public"]["Enums"]["macro_group"] | null
           match_field: string
           match_pattern: string
+          name: string | null
           priority: number
           recurring_rule_id: string | null
           rule_type: string
@@ -351,9 +354,11 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          account_ref?: string | null
           auto_learned?: boolean
           bank_source?: string
           category_id?: string | null
+          conditions?: Json | null
           created_at?: string
           hit_count?: number
           id?: string
@@ -362,6 +367,7 @@ export type Database = {
           macro_group?: Database["public"]["Enums"]["macro_group"] | null
           match_field?: string
           match_pattern: string
+          name?: string | null
           priority?: number
           recurring_rule_id?: string | null
           rule_type?: string
@@ -370,9 +376,11 @@ export type Database = {
           user_id: string
         }
         Update: {
+          account_ref?: string | null
           auto_learned?: boolean
           bank_source?: string
           category_id?: string | null
+          conditions?: Json | null
           created_at?: string
           hit_count?: number
           id?: string
@@ -381,6 +389,7 @@ export type Database = {
           macro_group?: Database["public"]["Enums"]["macro_group"] | null
           match_field?: string
           match_pattern?: string
+          name?: string | null
           priority?: number
           recurring_rule_id?: string | null
           rule_type?: string
@@ -467,6 +476,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          categorization_engine: string
           created_at: string | null
           currency: string | null
           date_format: string
@@ -480,6 +490,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           avatar_url?: string | null
+          categorization_engine?: string
           created_at?: string | null
           currency?: string | null
           date_format?: string
@@ -492,6 +503,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          categorization_engine?: string
           created_at?: string | null
           currency?: string | null
           date_format?: string
@@ -693,79 +705,125 @@ export type Database = {
       }
       transactions: {
         Row: {
+          account_ref: string | null
           amount: number
           auto_generated: boolean | null
           bank_source: string | null
+          booking_date: string | null
+          categorization_method: string | null
+          categorized_at: string | null
+          categorized_by_rule_id: string | null
           category_id: string | null
+          counterparty: string | null
           created_at: string | null
+          currency: string | null
           date: string
+          direction: string | null
           event_label: string | null
           exclude_from_kpis: boolean | null
           external_ref: string | null
           fuel_card_id: string | null
           id: string
           import_id: string | null
+          ingestion_source: string | null
           is_duplicate: boolean | null
           is_extraordinary: boolean | null
           is_recurring: boolean | null
           linked_transaction_id: string | null
           macro_group: Database["public"]["Enums"]["macro_group"]
+          normalized_description: string | null
           notes: string | null
+          original_description: string | null
           recurring_rule_id: string | null
           subcategory_id: string | null
+          transaction_type: string | null
           updated_at: string | null
           user_id: string
+          value_date: string | null
         }
         ComputedFields: never
         Insert: {
+          account_ref?: string | null
           amount: number
           auto_generated?: boolean | null
           bank_source?: string | null
+          booking_date?: string | null
+          categorization_method?: string | null
+          categorized_at?: string | null
+          categorized_by_rule_id?: string | null
           category_id?: string | null
+          counterparty?: string | null
           created_at?: string | null
+          currency?: string | null
           date: string
+          direction?: string | null
           event_label?: string | null
           exclude_from_kpis?: boolean | null
           external_ref?: string | null
           fuel_card_id?: string | null
           id?: string
           import_id?: string | null
+          ingestion_source?: string | null
           is_duplicate?: boolean | null
           is_extraordinary?: boolean | null
           is_recurring?: boolean | null
           linked_transaction_id?: string | null
           macro_group: Database["public"]["Enums"]["macro_group"]
+          normalized_description?: string | null
           notes?: string | null
+          original_description?: string | null
           recurring_rule_id?: string | null
           subcategory_id?: string | null
+          transaction_type?: string | null
           updated_at?: string | null
           user_id: string
+          value_date?: string | null
         }
         Update: {
+          account_ref?: string | null
           amount?: number
           auto_generated?: boolean | null
           bank_source?: string | null
+          booking_date?: string | null
+          categorization_method?: string | null
+          categorized_at?: string | null
+          categorized_by_rule_id?: string | null
           category_id?: string | null
+          counterparty?: string | null
           created_at?: string | null
+          currency?: string | null
           date?: string
+          direction?: string | null
           event_label?: string | null
           exclude_from_kpis?: boolean | null
           external_ref?: string | null
           fuel_card_id?: string | null
           id?: string
           import_id?: string | null
+          ingestion_source?: string | null
           is_duplicate?: boolean | null
           is_extraordinary?: boolean | null
           is_recurring?: boolean | null
           linked_transaction_id?: string | null
           macro_group?: Database["public"]["Enums"]["macro_group"]
+          normalized_description?: string | null
           notes?: string | null
+          original_description?: string | null
           recurring_rule_id?: string | null
           subcategory_id?: string | null
+          transaction_type?: string | null
           updated_at?: string | null
           user_id?: string
+          value_date?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "transactions_categorized_by_rule_id_fkey"
+            columns: ["categorized_by_rule_id"]
+            isOneToOne: false
+            referencedRelation: "import_rules"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "transactions_category_id_fkey"
             columns: ["category_id"]

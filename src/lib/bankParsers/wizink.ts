@@ -82,6 +82,8 @@ export function parseWizinkXls(buffer: ArrayBuffer): WizinkParseResult {
       rawType: undefined,
       bankSource: 'wizink',
       externalRef: description,
+      currency: 'EUR',
+      accountRef: colCard >= 0 ? (String(row[colCard] ?? '').trim() || undefined) : undefined,
     });
   }
 
