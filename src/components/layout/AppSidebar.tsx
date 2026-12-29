@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/sidebar';
 import {
   LayoutDashboard,
+  CalendarDays,
   ArrowLeftRight,
   TrendingUp,
   TrendingDown,
@@ -41,6 +42,7 @@ import { Badge } from '@/components/ui/badge';
 
 const mainNav = [
   { title: 'Dashboard', icon: LayoutDashboard, path: '/' },
+  { title: 'Resumo do Ano', icon: CalendarDays, path: '/resumo-ano' },
   { title: 'Movimentos', icon: ArrowLeftRight, path: '/movimentos' },
   { title: 'Comparações', icon: BarChart3, path: '/comparacoes' },
 ];

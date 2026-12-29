@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveProfile } from '@/contexts/ActiveProfileContext';
 import { fetchTransactions, fetchCategories, fetchEventLabels, TransactionRow } from '@/lib/queries';
@@ -34,6 +35,7 @@ const groupBadgeClass: Record<MacroGroup, string> = {
 };
 
 const MovimentosPage: React.FC = () => {
+  const [urlFilters, setUrlFilters] = useSearchParams();
   const { fd } = useDateFormat();
   const isMobile = useIsMobile();
   const { user, isDemo } = useAuth();
@@ -47,13 +49,19 @@ const MovimentosPage: React.FC = () => {
 
   // Filters
   const [search, setSearch] = useState('');
-  const [macroGroup, setMacroGroup] = useState<string>('');
-  const [categoryId, setCategoryId] = useState<string>('');
-  const [subcategoryId, setSubcategoryId] = useState<string>('');
+  const [macroGroup, setMacroGroup] = useState<string>(urlFilters.get('group') || '');
+  const [categoryId, setCategoryId] = useState<string>(urlFilters.get('category') || '');
+  const [subcategoryId, setSubcategoryId] = useState<string>(urlFilters.get('subcategory') || '');
   const [filterYear, setFilterYear] = useState<string>('');
   const [filterMonth, setFilterMonth] = useState<string>('');
   const [filterDayStart, setFilterDayStart] = useState<string>('');
   const [filterDayEnd, setFilterDayEnd] = useState<string>('');
+
+  useEffect(() => {
+    if (filterYear || filterMonth || filterDayStart || filterDayEnd) {
+      setUrlFilters(p => { p.delete('start'); p.delete('end'); return p; }, { replace: true });
+    }
+  }, [filterYear, filterMonth, filterDayStart, filterDayEnd, setUrlFilters]);
 
   // Sheet
   const [editTx, setEditTx] = useState<TransactionRow | null>(null);
@@ -115,6 +123,9 @@ const MovimentosPage: React.FC = () => {
         }
       }
 
+      startDate = urlFilters.get('start') || startDate;
+      endDate = urlFilters.get('end') || endDate;
+
       const [txResult, cats, fc, profileRes, evLabels] = await Promise.all([
         fetchTransactions(activeUserId, {
           search: search || undefined,
@@ -123,6 +134,7 @@ const MovimentosPage: React.FC = () => {
           subcategoryId: subcategoryId || undefined,
           startDate,
           endDate,
+          eligibleOnly: urlFilters.get('insight') === '1',
           page,
           pageSize,
         }),
@@ -144,7 +156,7 @@ const MovimentosPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [user, activeUserId, search, macroGroup, categoryId, subcategoryId, filterYear, filterMonth, filterDayStart, filterDayEnd, page]);
+  }, [user, activeUserId, search, macroGroup, categoryId, subcategoryId, filterYear, filterMonth, filterDayStart, filterDayEnd, urlFilters, page]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
@@ -468,6 +480,7 @@ const MovimentosPage: React.FC = () => {
         </div>
       </div>
 
+      {urlFilters.get('start') && urlFilters.get('end') && <div className="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/40 p-3 text-sm"><span>Período: {fd(urlFilters.get('start')!)} a {fd(urlFilters.get('end')!)} · Movimentos dos indicadores</span><Button variant="ghost" size="sm" onClick={() => { setUrlFilters(p => { p.delete('start'); p.delete('end'); p.delete('insight'); return p; }); setPage(0); }}>Limpar período</Button></div>}
       {/* Filters */}
       <Card className="glass-surface">
         <CardContent className="pt-6 space-y-4">
@@ -492,6 +505,7 @@ const MovimentosPage: React.FC = () => {
               <SelectTrigger><SelectValue placeholder="Categoria" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as categorias</SelectItem>
+                <SelectItem value="uncategorized">Sem categoria</SelectItem>
                 {categories.map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -499,6 +513,7 @@ const MovimentosPage: React.FC = () => {
               <SelectTrigger><SelectValue placeholder="Subcategoria" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todas as subcategorias</SelectItem>
+                <SelectItem value="uncategorized">Sem subcategoria</SelectItem>
                 {(categoryId
                   ? (categories.find(c => c.id === categoryId)?.subcategories || [])
                   : categories.flatMap(c => (c.subcategories || []).map((s: any) => ({ ...s, _cat: c.name })))

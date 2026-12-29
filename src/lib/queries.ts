@@ -36,6 +36,7 @@ export async function fetchTransactions(
     subcategoryId?: string;
     search?: string;
     eventLabel?: string;
+    eligibleOnly?: boolean;
     page?: number;
     pageSize?: number;
   }
@@ -49,8 +50,9 @@ export async function fetchTransactions(
   if (filters?.startDate) query = query.gte('date', filters.startDate);
   if (filters?.endDate) query = query.lte('date', filters.endDate);
   if (filters?.macroGroup) query = query.eq('macro_group', filters.macroGroup);
-  if (filters?.categoryId) query = query.eq('category_id', filters.categoryId);
-  if (filters?.subcategoryId) query = query.eq('subcategory_id', filters.subcategoryId);
+  if (filters?.categoryId) query = filters.categoryId === 'uncategorized' ? query.is('category_id', null) : query.eq('category_id', filters.categoryId);
+  if (filters?.subcategoryId) query = filters.subcategoryId === 'uncategorized' ? query.is('subcategory_id', null) : query.eq('subcategory_id', filters.subcategoryId);
+  if (filters?.eligibleOnly) query = query.eq('is_duplicate', false).or('exclude_from_kpis.is.null,exclude_from_kpis.eq.false');
   if (filters?.eventLabel) query = query.eq('event_label', filters.eventLabel);
   if (filters?.search) query = query.ilike('notes', `%${filters.search}%`);
 

@@ -12,3 +12,7 @@
 - Keep `engine.ts` free of imports and keep `supabase/functions/telegram-poll/categorizationEngine.ts` a byte-for-byte copy (a test enforces it); server functions cannot import from `src/`.
 - Write a rule's `conditions` and its previous `match_field`/`match_pattern` together (`conditionsToLegacy`), because the per-user engine setting can still select the previous matching.
 - Change the movement and rule schema additively; dashboards and budgets rely on positive amounts plus `macro_group`, so direction is stored beside the amount, never as its sign.
+
+# Financial insights
+- Keep dashboard and year-summary rankings, highlights and comparison calculations in `src/lib/insights.ts`; sharing pure calculations keeps totals and drill-downs consistent and testable.
+- Read insight data with profile-scoped TanStack Query keys, exact counts and ID keyset pagination; a shortened API response must not silently truncate financial totals.

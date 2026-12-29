@@ -22,3 +22,9 @@
 - [x] Bank import, generic CSV, Telegram and manual rule creation use the engine; checked end to end with a test account for CGD, Revolut and WiZink files.
 - [ ] Owner activates the unified engine in "Pré-visualização da migração" (waits on the user's validation).
 - [ ] Retire the previous rule fields after the user confirms the unified engine (waits on the activation above).
+
+# Dashboard and year summary
+- [x] Shared insight calculations and tests (10 insight tests; 35 suite tests passed).
+- [x] Dashboard expense contribution, movers, monthly split and navigation.
+- [x] Resumo do Ano page and historical perspective.
+- [x] Verify desktop/mobile, privacy and filtered movement links with the owner's read-only session.

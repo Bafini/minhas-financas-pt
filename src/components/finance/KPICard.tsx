@@ -1,4 +1,5 @@
 import React from 'react';
+import { usePrivacy } from '@/contexts/PrivacyContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCurrency, formatPercentage } from '@/lib/formatters';
 import { TrendingUp, TrendingDown, Minus, Info } from 'lucide-react';
@@ -24,6 +25,7 @@ const KPICard: React.FC<KPICardProps> = ({
   variant = 'neutral',
   tooltip,
 }) => {
+  const { hidden } = usePrivacy();
   const delta = previousValue !== undefined ? value - previousValue : undefined;
   const deltaPercentage = previousValue && previousValue !== 0
     ? ((value - previousValue) / Math.abs(previousValue)) * 100
@@ -70,7 +72,7 @@ const KPICard: React.FC<KPICardProps> = ({
           <TooltipProvider delayDuration={200}>
             <Tooltip>
               <TooltipTrigger asChild>
-                <p className="mt-1 flex items-center text-xs text-muted-foreground cursor-help">
+                <p className="financial-value mt-1 flex items-center text-xs text-muted-foreground cursor-help">
                   {delta > 0 ? (
                     <TrendingUp className="mr-1 h-3 w-3 text-income" />
                   ) : delta < 0 ? (
@@ -87,9 +89,9 @@ const KPICard: React.FC<KPICardProps> = ({
                   <span className="ml-1">vs período homólogo</span>
                 </p>
               </TooltipTrigger>
-              <TooltipContent side="bottom" className="text-xs">
+              {!hidden && <TooltipContent side="bottom" className="text-xs">
                 Período homólogo: {format === 'currency' ? formatCurrency(previousValue) : format === 'percentage' ? `${previousValue.toFixed(1)}%` : previousValue.toLocaleString('pt-PT')}
-              </TooltipContent>
+              </TooltipContent>}
             </Tooltip>
           </TooltipProvider>
         )}

@@ -10,6 +10,7 @@ import { DateFormatProvider } from "@/contexts/DateFormatContext";
 import AuthPage from "./pages/AuthPage";
 import AppLayout from "./components/layout/AppLayout";
 import Dashboard from "./pages/Dashboard";
+import ResumoAnoPage from "./pages/ResumoAnoPage";
 import MovimentosPage from "./pages/MovimentosPage";
 import IntegracoesPage from "./pages/IntegracoesPage";
 import CategoriasPage from "./pages/CategoriasPage";
@@ -54,6 +55,7 @@ const App = () => (
             <Route path="/auth" element={<AuthRoute />} />
             <Route element={<ProtectedRoutes />}>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/resumo-ano" element={<ResumoAnoPage />} />
               <Route path="/movimentos" element={<MovimentosPage />} />
               <Route path="/comparacoes" element={<ComparacoesPage />} />
               <Route path="/detalhe-mes" element={<MonthDetailPage />} />
