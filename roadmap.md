@@ -28,3 +28,7 @@
 - [x] Dashboard expense contribution, movers, monthly split and navigation.
 - [x] Resumo do Ano page and historical perspective.
 - [x] Verify desktop/mobile, privacy and filtered movement links with the owner's read-only session.
+
+# Telegram switched off
+- [x] Stop the every-minute Telegram check; daily automations untouched.
+- [x] Replace the Telegram block in Definições with a switched-off note.

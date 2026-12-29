@@ -19,10 +19,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Settings, User, Trash2, Loader2 } from 'lucide-react';
+import { Settings, User, Trash2, Loader2, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import PartnershipSection from '@/components/settings/PartnershipSection';
-import TelegramSection from '@/components/settings/TelegramSection';
 
 const DATE_FORMATS = [
   { value: 'DD/MM/YYYY', label: 'DD/MM/AAAA (31/12/2025)' },
@@ -122,7 +121,19 @@ const DefinicoesPage: React.FC = () => {
       </Card>
 
       {!isDemo && <PartnershipSection />}
-      {!isDemo && user && <TelegramSection userId={user.id} />}
+      {!isDemo && (
+        <Card className="glass-surface">
+          <CardHeader>
+            <CardTitle className="text-base flex items-center gap-2 text-muted-foreground">
+              <MessageCircle className="h-4 w-4" />
+              Bot Telegram
+            </CardTitle>
+            <CardDescription>
+              O registo rápido pelo Telegram está desligado para poupar recursos. As mensagens enviadas ao bot não são lidas.
+            </CardDescription>
+          </CardHeader>
+        </Card>
+      )}
 
       <Card className="glass-surface">
         <CardHeader>
