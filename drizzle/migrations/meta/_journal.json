@@ -22,6 +22,13 @@
       "when": 1798642729587,
       "tag": "0002_backup_restore",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798643549226,
+      "tag": "0003_backup_restore_recent_sign_in",
+      "breakpoints": true
     }
   ]
 }

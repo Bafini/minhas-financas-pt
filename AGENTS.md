@@ -16,3 +16,9 @@
 # Financial insights
 - Keep dashboard and year-summary rankings, highlights and comparison calculations in `src/lib/insights.ts`; sharing pure calculations keeps totals and drill-downs consistent and testable.
 - Read insight data with profile-scoped TanStack Query keys, exact counts and ID keyset pagination; a shortened API response must not silently truncate financial totals.
+
+# Backup and restore
+- Keep `src/lib/backup/` free of React, the Supabase client and Lovable services; export and restore take a plain `rpc(name, args)` function so the same code runs in the app, in tests and in a future scheduled job.
+- Change the backup field list in `src/lib/backup/schema.ts` and in `backup_private.entities()`/`refs()` together and bump the format version; a test compares them, and the export refuses unknown columns rather than dropping them.
+- Run destructive, large or concurrent backup tests only in the isolated databases (`src/test/backup/` with PGlite, `scripts/backup-concurrency-test.ts` on localhost); the shared live database is never a test target.
+- Schedule database jobs directly as project state and list each one in `docs/backup-restore.md`; migrations stay free of schedules, as the existing jobs already are.

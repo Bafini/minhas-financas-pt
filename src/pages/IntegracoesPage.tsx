@@ -404,7 +404,7 @@ const IntegracoesPage: React.FC = () => {
       </div>
 
       <Tabs defaultValue="bank" className="space-y-4">
-        <TabsList>
+        <TabsList className="h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="bank"><Upload className="mr-2 h-4 w-4" />Importar Banco</TabsTrigger>
           <TabsTrigger value="rules"><Settings2 className="mr-2 h-4 w-4" />Regras de Categorização</TabsTrigger>
           <TabsTrigger value="legacy"><FileText className="mr-2 h-4 w-4" />Importar (genérico)</TabsTrigger>

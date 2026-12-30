@@ -71,7 +71,7 @@ export interface TestDb {
   /** Create a user the way sign-up does (the profile trigger runs). */
   createUser(email: string): Promise<string>;
   /** Run a callback as a signed-in user: API role, token claims, one request = one transaction. */
-  rpcFor(userId: string, opts?: { email?: string; authAgeSeconds?: number; role?: string }): (fn: string, args?: Record<string, unknown>) => Promise<any>;
+  rpcFor(userId: string, opts?: { email?: string; authAgeSeconds?: number; role?: string; amr?: unknown[] }): (fn: string, args?: Record<string, unknown>) => Promise<any>;
   /** Run SQL as the given signed-in user through the API role (row-level security applies). */
   queryAs(userId: string, sql: string, params?: unknown[]): Promise<any[]>;
   admin(sql: string, params?: unknown[]): Promise<any[]>;
@@ -92,11 +92,11 @@ export async function createTestDb(): Promise<TestDb> {
   }
   const emails = new Map<string, string>();
 
-  const claims = (userId: string, opts?: { email?: string; authAgeSeconds?: number; role?: string }) => JSON.stringify({
+  const claims = (userId: string, opts?: { email?: string; authAgeSeconds?: number; role?: string; amr?: unknown[] }) => JSON.stringify({
     sub: userId,
     role: opts?.role ?? 'authenticated',
     email: opts?.email ?? emails.get(userId) ?? null,
-    amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - (opts?.authAgeSeconds ?? 5) }],
+    amr: opts?.amr ?? [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - (opts?.authAgeSeconds ?? 5) }],
   });
 
   const asUser = async <T,>(userId: string, opts: any, run: (tx: any) => Promise<T>): Promise<T> =>

@@ -358,6 +358,11 @@ describe('restore rules enforced by the database', () => {
     await seedAccount(db, u, 10, 51);
     const safety = await backupOf(u, 'full', 'safety');
     expect(await code(restoreBackup(db.rpcFor(u, { authAgeSeconds: 3600 }), backup, { mode: 'replace', safetyBackupId: safety.historyId }))).toBe('BACKUP_REAUTH_REQUIRED');
+    // A background session refresh is not a sign-in, and a token without sign-in information is refused.
+    const nowS = Math.floor(Date.now() / 1000);
+    const refreshed = db.rpcFor(u, { amr: [{ method: 'password', timestamp: nowS - 7200 }, { method: 'token_refresh', timestamp: nowS - 2 }] });
+    expect(await code(restoreBackup(refreshed, backup, { mode: 'replace', safetyBackupId: safety.historyId }))).toBe('BACKUP_REAUTH_REQUIRED');
+    expect(await code(restoreBackup(db.rpcFor(u, { amr: [] }), backup, { mode: 'replace', safetyBackupId: safety.historyId }))).toBe('BACKUP_REAUTH_REQUIRED');
     // Signed in recently for the upload, but not any more at the final step.
     const fresh = db.rpcFor(u), stale = db.rpcFor(u, { authAgeSeconds: 3600 });
     const mixed: Rpc = (fn, args) => (fn === 'backup_restore_commit' ? stale : fresh)(fn, args);

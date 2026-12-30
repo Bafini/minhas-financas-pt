@@ -36,7 +36,7 @@ export async function createBackupFile(kind: BackupKind, purpose: 'manual' | 'sa
     await finishExport(backupRpc, ex, { bytes: file.bytes.length, encrypted: file.encrypted });
     onProgress(100, 'Pronto');
     return {
-      blob: new Blob([file.bytes], { type: file.encrypted ? 'application/octet-stream' : 'application/json' }),
+      blob: new Blob([file.bytes as BlobPart], { type: file.encrypted ? 'application/octet-stream' : 'application/json' }),
       name: file.fileName, size: file.bytes.length, encrypted: file.encrypted, historyId: ex.historyId,
       movements: ex.counts.transactions ?? 0, ms: { export: ex.durationMs, encrypt: encryptMs },
     };

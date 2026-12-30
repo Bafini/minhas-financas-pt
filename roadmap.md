@@ -34,9 +34,10 @@
 - [x] Replace the Telegram block in Definições with a switched-off note.
 
 # Cópias de Segurança (portable backup and restore)
-- [ ] Phase 1: format, validation, checksum, encryption, reconciliation logic and tests.
-- [ ] Phase 2: database changes, consistent paginated export (source fingerprint checked against the exported rows), history, create and validate screens.
-- [ ] Phase 3: restore engine and isolated database tests with timings at 1,000 and 10,000 movements.
-- [ ] Phase 4: restore wizard, report, help.
-- [ ] Phase 5: docs/backup-restore.md (including the cleanup schedule for an independent Supabase project) and the implementation report.
-- [ ] Live restore run with test accounts (waits on the owner's explicit approval).
+- [x] Phase 1: format, validation, checksum, encryption, reconciliation logic and tests.
+- [x] Phase 2: database changes, consistent paginated export (source fingerprint checked against the exported rows), history, create and validate screens.
+- [x] Phase 3: restore engine; 62 isolated tests and 8 concurrency checks on a local PostgreSQL passed; timings at 1,000 and 10,000 movements recorded.
+- [x] Phase 4: restore wizard, report, help; full screen flow checked against the isolated database.
+- [x] Phase 5: docs/backup-restore.md (with the cleanup schedule for an independent Supabase project) and docs/backup-restore-report.md.
+- [ ] First real backup of the owner's account from the app (waits on the owner).
+- [ ] Live restore run with test accounts, and a restore into a second Supabase project (wait on the owner's explicit approval).

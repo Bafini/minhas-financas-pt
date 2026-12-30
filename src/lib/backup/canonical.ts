@@ -51,7 +51,7 @@ export const utf8 = (s: string) => new TextEncoder().encode(s);
 
 export async function sha256Hex(input: string | Uint8Array): Promise<string> {
   const bytes = typeof input === 'string' ? utf8(input) : input;
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
   let out = '';
   for (let i = 0; i < digest.length; i++) out += HEX[digest[i]];
   return out;
