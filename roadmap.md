@@ -32,3 +32,11 @@
 # Telegram switched off
 - [x] Stop the every-minute Telegram check; daily automations untouched.
 - [x] Replace the Telegram block in Definições with a switched-off note.
+
+# Cópias de Segurança (portable backup and restore)
+- [ ] Phase 1: format, validation, checksum, encryption, reconciliation logic and tests.
+- [ ] Phase 2: database changes, consistent paginated export (source fingerprint checked against the exported rows), history, create and validate screens.
+- [ ] Phase 3: restore engine and isolated database tests with timings at 1,000 and 10,000 movements.
+- [ ] Phase 4: restore wizard, report, help.
+- [ ] Phase 5: docs/backup-restore.md (including the cleanup schedule for an independent Supabase project) and the implementation report.
+- [ ] Live restore run with test accounts (waits on the owner's explicit approval).
