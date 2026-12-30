@@ -1,103 +1,99 @@
 # Cópias de Segurança: portable backup and restore
 
-A new "Cópias de Segurança" tab in Integrações that creates an encrypted, versioned JSON backup of your own data and restores it into an empty account or over your existing data, including under a different user and a different Supabase project. The existing CSV import and export stay exactly as they are. All texts in pt-PT, in the current style.
+A new "Cópias de Segurança" tab in Integrações: create an encrypted, versioned JSON backup of your own data, validate a backup, and restore it into an empty account or over existing data, including under a different user and Supabase project. Existing CSV import and export are untouched. Texts in pt-PT, current style. Your financial data is only read during the whole build.
 
-## What I found in the current app
+## What I found
 
-- 18 tables. Your account holds 7,784 movements, 15 categories, 82 subcategories, 396 rules, 16 recurring rules, 2 cards (4 eligible subcategories), 35 imports, 3 bank dates; budgets, saved filters and raw import rows are empty today.
-- Amounts have 2 decimals, and 38 movements have negative amounts; both must survive unchanged.
-- A movement's event is stored as the event's name, not its id (all 885 tagged movements match an event by name).
-- Rules point to categories, subcategories and recurring rules without database-enforced links, so the restore must check those itself.
-- Rule conditions hold only `match` and `items` (text and amounts, no ids). Saved filters are not used by any screen yet.
-- A new account gets 15 default categories created by the app on first load; some accounts received them more than once.
-- Users cannot delete import history today, so replacing data needs a server-side routine.
-- When a movement is inserted, an automatic step fills empty categorization fields and stamps the current time; another stamps "updated at" on every change. Both would alter history during a restore unless bypassed.
-- The daily recurring job skips a rule when a movement for that rule and day exists, so restored links must stay intact.
-- No file storage is used. `avatar_url` is the only external reference.
-- Shared access lets a partner read your tables, so "own data only" needs an explicit owner filter on the server.
+- Your account: 7,784 movements, 15 categories, 82 subcategories, 396 rules, 16 recurring rules, 2 cards, 35 imports, 3 bank dates; budgets, saved filters and raw import rows are empty.
+- Amounts have 2 decimals; 38 movements are negative.
+- A movement's event is stored by name, not id. Rules point to categories, subcategories and recurring rules without database-enforced links.
+- Rule conditions contain no ids. Saved filters are not used by any screen.
+- New accounts get 15 default categories from the app on first load, sometimes more than once.
+- Users cannot delete import history, so replacement needs a server routine.
+- Inserting a movement fills empty categorization fields and stamps the current time; every change stamps "updated at". Both must be bypassed during a restore only.
+- The daily recurring job skips a rule that already has a movement that day, so restored links must stay intact.
+- No file storage is used; `avatar_url` is the only external reference.
+- Shared access lets a partner read your tables, so everything here filters on the owner explicitly.
 
 ## Data coverage
 
-| Data | Full | Config only | Notes |
-|---|---|---|---|
-| Preferences (name, currency, locale, date format, categorization engine) | yes | yes | account identity never touched |
-| "Movements updated until" date | yes | no | |
-| Categories, subcategories (active and inactive) | yes | yes | |
-| Cards and eligible subcategories | yes | yes | |
-| Categorization rules (all fields, previous and unified) | yes | yes | usage counters included |
-| Recurring rules, budgets, events, saved filters | yes | yes | |
-| Movements (all 35 fields) | yes | no | |
-| Import history, raw import rows, bank update dates | yes | no | |
-| Logs, partnerships, Telegram link and state, avatar link, passwords, sessions, keys, user ids | no | no | listed as excluded in the file and the preview |
+| Data | Full | Config only |
+|---|---|---|
+| Preferences (name, currency, locale, date format, categorization engine) | yes | yes |
+| "Movements updated until" date | yes | no |
+| Categories, subcategories, cards and their subcategories, rules, recurring rules, budgets, events, saved filters (active and inactive) | yes | yes |
+| Movements (all 35 fields), import history, raw import rows, bank update dates | yes | no |
+| Logs, partnerships, Telegram data, avatar link, backup history, temporary restore data, passwords, sessions, keys, user ids | no | no |
 
-Any column that exists in the database but is not in the format's field list stops the export with a clear message instead of being dropped.
+An unknown database column stops the export with a message instead of being dropped.
 
 ## Screen
 
-1. Criar cópia de segurança: choice between "Cópia completa" and "Apenas configuração", record counts per type, password and confirmation (encryption on by default, with the warning that a forgotten password cannot be recovered), an explicit warning and confirmation for an unencrypted file, progress, then a direct download. Nothing is stored in the cloud.
-2. Restaurar cópia de segurança: drag-and-drop or file button, then a wizard:
-   - Selecionar ficheiro (and password when encrypted)
-   - Validar cópia
-   - Pré-visualização: table with Tipo de dados, Registos atuais, Registos na cópia, Resultado previsto; date, version and type of the backup; first and last movement date; number of movements; income, expenses and net per currency, shown both as raw totals and as dashboard totals (excluding duplicates and movements left out of KPIs); warnings and exclusions
-   - Confirmação and Relatório (downloadable), ending with "Cópia de segurança restaurada com sucesso."
-3. Informação e ajuda: what is included and excluded, how to store the file safely, how to restore into a new installation, and that this does not replace a full database backup.
+1. Criar cópia de segurança: "Cópia completa" or "Apenas configuração", counts per type, password and confirmation (encryption on by default; forgotten passwords cannot be recovered), explicit warning for an unencrypted file, progress, direct download, and a warning when the data approaches the supported limits.
+2. Validar cópia de segurança: checks a file entirely in the browser (decryption, integrity, version, counts, references, financial reconciliation) and reads only your current counts to list restore blockers. Nothing is uploaded or changed. Downloadable report.
+3. Restaurar cópia de segurança: drag-and-drop or button, then Selecionar ficheiro, Validar cópia, Pré-visualização (Tipo de dados, Registos atuais, Registos na cópia, Resultado previsto; backup date, version, type; first and last movement; totals per currency, raw and dashboard-adjusted; warnings; exclusions), Confirmação, Relatório (downloadable), ending with "Cópia de segurança restaurada com sucesso." A notice states that encryption and decryption happen on your device, and that restoring temporarily uploads the decrypted records to the destination database, where they are deleted when the operation ends and at most 24 hours later.
+4. Histórico de cópias de segurança: date, type, format version, number of movements, file size, encrypted or not, status. No file, password, key or financial content. A discreet reminder appears in the tab when no full backup was made in the last 30 days. No external notifications.
+5. Informação e ajuda.
 
-The tab is disabled, with an explanation, in the demo account and while viewing a partner's profile; the server refuses both too.
+Disabled, with an explanation, in the demo account and while viewing a partner's profile; the server refuses both.
 
 ## Restore modes
 
-- Restaurar numa conta nova: allowed only when the account has no movements, imports, rules, cards, recurring rules, budgets, events or saved filters, and its categories are exactly the app's defaults (even if created more than once). The defaults are replaced by the backup's categories. Anything you created blocks this mode with the reason.
-- Substituir dados existentes (full backups only): a fresh safety backup must be created and downloaded first; the screen lists exactly what is replaced; you type RESTAURAR and enter your password again.
-- Config-only backups restore only into a fresh account; they are blocked when movements or other dependent data exist.
-- No merging of movements in this release.
-
-After a restore the app refreshes all data, the active profile and dashboards, and writes one log entry with counts only.
+- Restaurar numa conta nova: only when the account has nothing but the app's default categories; those are replaced. Anything you created blocks it.
+- Substituir dados existentes (full backups only): a new safety backup must be created and downloaded; the screen lists what is replaced; you type RESTAURAR and enter your password again. If any of your data changed after the safety backup, the restore stops and asks for a new one.
+- Config-only backups restore only into a fresh account. No merging in this release.
+- All these rules are enforced on the server, not only on screen.
 
 ## Phases
 
-1. Format and local pieces: field lists, validation, canonical form and checksum, encryption, version handling, tests.
-2. Export: server snapshot, count check, download, create screen.
-3. Restore engine: staging, validation on the server, id mapping, atomic replace, reconciliation, tests.
-4. Wizard, report, help section, disabled states.
-5. `docs/backup-restore.md`, end-to-end run with throwaway accounts, final report of what was and was not tested.
+1. Format, validation, checksum, encryption, reconciliation logic, tests.
+2. Database changes, export, history, create and validate screens.
+3. Restore engine and its isolated database tests, including measurements at 1,000 and 10,000 movements.
+4. Restore wizard, report, help.
+5. `docs/backup-restore.md` and the implementation report (features, files, migrations, coverage, security controls, tests run, tests pending, measurements, limits, remaining migration dependencies), separating "implemented" from "verified ready to migrate".
 
 ## Technical details
 
 Format
-- `{ metadata, data }`, `backup_version` and `schema_version` 1.0.0, application "Minhas Finanças". Amounts as decimal strings, dates and timestamps as the database's own text, nulls and booleans kept. No user ids in the file.
-- Checksum: SHA-256 over the UTF-8 bytes of the canonical JSON of `{metadata without checksum, data}`; canonical means object keys sorted, no whitespace, arrays in stored order (ordered by id), no floating-point numbers. Detects corruption only.
-- Encrypted file `…​.json.enc`: envelope with format version, PBKDF2-SHA-256 (600,000 iterations), 16-byte salt, 12-byte IV, AES-256-GCM, ciphertext of the whole backup. Web Crypto only, in the browser; password never stored or sent.
-- Names: `minhas-financas-completo-YYYY-MM-DD-HHmmss.json[.enc]`, `minhas-financas-configuracao-…`.
-- Limits: 50 MB, 200,000 movements. Newer versions rejected; an explicit migration table for older ones (empty in 1.0.0).
+- `{ metadata, data }`, versions 1.0.0, application "Minhas Finanças". Amounts as decimal strings, dates and timestamps as database text, no user ids.
+- Checksum: SHA-256 of the canonical JSON (sorted keys, no whitespace, arrays ordered by id, no floats) of metadata without checksum plus data.
+- Encrypted `….json.enc`: envelope with version, PBKDF2-SHA-256 (600,000 iterations), 16-byte salt, 12-byte IV, AES-256-GCM. Web Crypto, in the browser; password never stored or sent.
+- Names `minhas-financas-completo|configuracao-YYYY-MM-DD-HHmmss`. Newer versions rejected; migration table for older ones.
 
-Code (`src/lib/backup/`): `schema.ts` (Zod, strict field lists per entity), `canonical.ts`, `crypto.ts`, `serialize.ts`, `validate.ts` (types, enums, dates, amounts, duplicate ids, every reference, embedded ids in JSON fields), `migrations.ts`, `totals.ts` (reuses `eligible` from `insights.ts`), `export.ts`, `restore.ts`; UI in `src/components/integracoes/backup/`. No new runtime dependency.
+Code: `src/lib/backup/` (`schema`, `canonical`, `crypto`, `serialize`, `validate`, `reconcile`, `migrations`, `limits`, `export`, `restore`), free of React and of Lovable services so it can later run in an automated job; UI in `src/components/integracoes/backup/`. Zod; no new runtime dependency. Money is compared in integer minor units in the browser and exact numeric in the database.
 
-Database (one migration)
-- `backup_export(kind)`: one statement, so one consistent snapshot; filters on `auth.uid()` only; returns rows plus counts. The browser compares counts before offering the download.
-- `backup_restore_staging` table (operation id, owner, entity, chunk, rows): RLS limited to the owner; the browser uploads in chunks; stale operations are cleared when a new one starts. No new scheduled job.
-- `backup_restore_begin`, `backup_restore_commit(operation, mode)`, `backup_restore_cancel`: `SECURITY DEFINER`, fixed `search_path`, execute for `authenticated` only, owner always `auth.uid()`, demo account refused, replace mode requires a sign-in within the last 10 minutes (from the token's `amr` time).
-- Commit, in one transaction: per-user advisory lock (one restore at a time) and a short lock on the financial tables; re-validation of the staged data; delete of the owner's rows in reverse order; id map per entity (original id kept when unused, otherwise a new one); inserts in the order categories, subcategories, events, recurring rules, cards, card subcategories, rules, budgets, saved filters, imports, import rows, movements, bank dates, preferences. Movements go in as one statement with links already mapped, so self-references and cycles need no later update.
-- The two trigger functions on movements get a transaction-local "restoring" switch so history is not recategorized and timestamps stay original. Nothing else about them changes.
-- Before commit: counts per entity, totals per year, currency and group, links, active rules, cards, recurring rules, budget totals, import counts and duplicate checks compared with the backup, independent of ids. Any difference raises and rolls everything back.
-- RLS stays on everywhere; no service key in the browser; no financial content in logs.
+Database (additive migration; your rows are not modified)
+- Private schema `backup_private`, not reachable through the API: `restore_operations`, `restore_staging`, a restore marker table. `public.backup_history` with owner-only access (no partner clause).
+- `backup_fingerprint()`: SHA-256 over every relevant row of the owner, per table, ordered by id.
+- Export: `backup_export_begin` (fingerprint, counts), `backup_export_page(entity, after_id)` in bounded pages, fingerprint again at the end; a difference means data changed mid-export and the export restarts. This avoids one oversized response and still guarantees a consistent copy. The safety backup's fingerprint is saved in history.
+- Restore: `backup_restore_begin` (mode, safety backup id, expected counts) returns a single-use operation id valid for 60 minutes; `backup_restore_stage` adds chunks with their hash; `backup_restore_seal` freezes the operation and returns the payload hash; `backup_restore_commit(operation, payload_hash)`; `backup_restore_cancel`; `backup_restore_status`.
+- Commit, one transaction, `lock_timeout` 5 s and a bounded `statement_timeout`: per-user advisory lock; operation must be sealed, unexpired, unused and owned by `auth.uid()`; staged hash recomputed and compared with the confirmed one; mode rules re-checked; sign-in within the last 10 minutes for replacement (token `amr` time); a short write lock on the tables being replaced, taken only after all checks (reads never blocked); current fingerprint must equal the safety backup's; delete in reverse order; id map (original id kept when free, otherwise new); inserts in dependency order, movements in a single statement so self-references need no later update.
+- Before commit: counts; totals by year, month, currency, bank, category and direction with signed amounts; every restored record compared field by field with the staged one through the id map (relationships, notes, flags, categorization history, timestamps). Any difference rolls everything back.
+- Cleanup: staging deleted inside a successful commit; after failure or cancel the browser calls cancel in a separate transaction; a scheduled job every 12 hours deletes operations older than 12 hours (2 runs a day, so nothing lives beyond 24 hours even if the browser closes).
+- Privileged functions: `SECURITY DEFINER` only where needed, `search_path` fixed, execute revoked from `PUBLIC` and `anon`, granted to `authenticated`, owner always `auth.uid()`, no user id parameters, demo refused. A review of every existing privileged function is part of phase 2; findings are reported, unrelated behaviour is not changed.
+- Restoring switch: the two movement trigger functions ask `backup_private.is_restoring()`, true only when the commit routine registered the current database transaction in the private marker table. It is not a setting, so ordinary requests cannot turn it on.
+- Rollback: `docs/backup-restore.md` carries the SQL that restores the two trigger functions to today's text and drops the new objects; no data loss either way.
 
-Tests
-- Vitest for format, checksum, encryption, wrong password, corruption, versions, accents, decimals and negatives, validation.
-- Database behaviour (round trip, different user, 1,000+ and 10,000+ movements, cycles, cards, recurring, rules, CGD/Revolut/WiZink history, re-import duplicates, defaults, rollback on failure, cross-user access, concurrency) in an in-process Postgres (PGlite, dev-only) built from the repository's migrations, with synthetic data.
-- One real run in the app with two throwaway accounts and small synthetic data, removed afterwards. Your account is only read.
+Limits: file 50 MB, 200,000 movements, staged in chunks sized under request limits; the limits module checks at export time that the file being produced is restorable, including encryption overhead. If the commit request times out at the network level, the screen reads the operation status instead of guessing.
 
-Docs: `docs/backup-restore.md` with format, data dictionary, exclusions, encryption, id mapping, order, functions, and the steps for a new Supabase project (apply `supabase/migrations` then `drizzle/migrations`, recreate the daily recurring schedule, sign up, restore).
+Tests (synthetic data only)
+- Vitest: format, checksum, encryption, wrong password, corruption, versions, accents, decimals, negatives, validation, reconciliation.
+- Database behaviour in PGlite built from the repository's migrations: round trips, different user, 1,000 and 10,000 movements with timings (size, export, encryption, validation, restore), cycles, cards, recurring, rules, bank history, re-import duplicates, defaults, rollback, replay, expiry, cross-user access, changed-data abort, tampered staging.
+- Concurrency: a local real Postgres with separate connections if the sandbox can run one; otherwise marked pending.
+- Nothing destructive, large or failing is run against your database, no test accounts are created there, and a failed local test is reported as failed or pending, never moved there. A live restore run needs your explicit approval.
+- In the live app I only open the tab with your session to check layout; creating a real backup or history entry is left to you.
+
+Docs (`docs/backup-restore.md`): format, data dictionary, exclusions, encryption, id mapping, order, functions, limits, rollback, and everything needed for an independent Supabase project: migration folders and order, extensions, sign-in configuration, environment variable names, functions, scheduled jobs, storage (none), access policies, remaining Lovable-specific parts.
 
 ## Risks and limits
 
-- There is only one database for preview and the published app, so "isolated" means the in-process database plus throwaway accounts; a restore into a second real Supabase project cannot be run from here and will be stated as untested.
-- If the in-process database cannot run parts of the schema, those tests move to throwaway accounts and I will say which.
-- A restore is a burst of writes on a Tiny instance that has had disk-activity warnings; expect it to take longer at busy hours.
-- After "Substituir", older Logs entries may point to movements that received new ids and can no longer be rolled back from Logs.
-- Usage counters of rules are restored as saved; the avatar link is not.
-- A backup without categories restored into an account makes the app create the defaults again on next load.
+- One database serves preview and the published app; a restore into a second real Supabase project cannot be run from here and will be reported as unverified.
+- PGlite is not the hosted database; differences are reported, not papered over.
+- A restore is a burst of writes on a Tiny instance with recent disk-activity warnings.
+- After "Substituir", older Logs entries may point to movements with new ids.
+- Decrypted records sit in the destination database for the duration of a restore.
+- Rule usage counters are restored as saved; the avatar link is not.
 
 ## Optional ideas
 
-- Scheduled reminder to make a backup.
-- Merge mode for movements.
+- Automated backups to external storage; merge mode.
