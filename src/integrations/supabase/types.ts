@@ -51,6 +51,52 @@ export type Database = {
         }
         Relationships: []
       }
+      backup_history: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          encrypted: boolean | null
+          file_size_bytes: number | null
+          fingerprint: string | null
+          format_version: string
+          id: string
+          kind: string
+          purpose: string
+          status: string
+          transaction_count: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          encrypted?: boolean | null
+          file_size_bytes?: number | null
+          fingerprint?: string | null
+          format_version: string
+          id?: string
+          kind: string
+          purpose?: string
+          status?: string
+          transaction_count?: number
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          encrypted?: boolean | null
+          file_size_bytes?: number | null
+          fingerprint?: string | null
+          format_version?: string
+          id?: string
+          kind?: string
+          purpose?: string
+          status?: string
+          transaction_count?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       bank_update_dates: {
         Row: {
           bank_source: string
@@ -873,6 +919,45 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      backup_account_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      backup_export_begin: {
+        Args: { p_format_version: string; p_kind: string; p_purpose: string }
+        Returns: Json
+      }
+      backup_export_finish: {
+        Args: {
+          p_client_fingerprint: string
+          p_encrypted: boolean
+          p_file_size: number
+          p_history: string
+          p_ok: boolean
+        }
+        Returns: Json
+      }
+      backup_export_page: {
+        Args: { p_after?: string; p_entity: string; p_limit?: number }
+        Returns: Json
+      }
+      backup_restore_begin: {
+        Args: { p_kind: string; p_mode: string; p_safety_backup?: string }
+        Returns: Json
+      }
+      backup_restore_cancel: { Args: { p_operation: string }; Returns: boolean }
+      backup_restore_commit: {
+        Args: { p_operation: string; p_payload_hash: string }
+        Returns: Json
+      }
+      backup_restore_seal: { Args: { p_operation: string }; Returns: Json }
+      backup_restore_stage: {
+        Args: {
+          p_chunk: number
+          p_entity: string
+          p_operation: string
+          p_rows: Json
+        }
+        Returns: number
+      }
+      backup_restore_status: { Args: { p_operation: string }; Returns: Json }
       find_user_id_by_email: { Args: { _email: string }; Returns: string }
       get_partner_id: { Args: { _user_id: string }; Returns: string }
       get_partner_permission: { Args: { _user_id: string }; Returns: string }

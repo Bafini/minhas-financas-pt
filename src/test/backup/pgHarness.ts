@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const ROOT = process.cwd();
 
 /** Stand-ins for what a hosted Supabase project provides before the app's migrations run. */
-const PREAMBLE_SQL = `
+export const PREAMBLE_SQL = `
 CREATE ROLE anon NOLOGIN;
 CREATE ROLE authenticated NOLOGIN;
 CREATE ROLE service_role NOLOGIN BYPASSRLS;
@@ -54,7 +54,7 @@ function sqlFiles(dir: string): string[] {
 }
 
 /** Statements that only make sense on the hosted platform. */
-function adapt(sql: string): string {
+export function adapt(sql: string): string {
   return sql
     .replace(/^\s*CREATE EXTENSION[^;]*;/gim, '')
     .replace(/--> statement-breakpoint/g, '');
@@ -75,6 +75,8 @@ export interface TestDb {
   /** Run SQL as the given signed-in user through the API role (row-level security applies). */
   queryAs(userId: string, sql: string, params?: unknown[]): Promise<any[]>;
   admin(sql: string, params?: unknown[]): Promise<any[]>;
+  /** Several statements at once, without parameters. */
+  exec(sql: string): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -129,6 +131,7 @@ export async function createTestDb(): Promise<TestDb> {
     async admin(sql, params = []) {
       return (await pg.query(sql, params)).rows;
     },
+    async exec(sql) { await pg.exec(sql); },
     close: () => pg.close(),
   };
 }

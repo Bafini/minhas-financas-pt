@@ -15,6 +15,13 @@
       "when": 1797983703848,
       "tag": "0001_transaction_categorization_meta_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798642729587,
+      "tag": "0002_backup_restore",
+      "breakpoints": true
     }
   ]
 }

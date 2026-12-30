@@ -17,9 +17,10 @@ import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Upload, Download, FileText, AlertTriangle, CheckCircle2, Loader2, Settings2 } from 'lucide-react';
+import { Upload, Download, FileText, AlertTriangle, CheckCircle2, Loader2, Settings2, ShieldCheck } from 'lucide-react';
 import BankImportTab from '@/components/integracoes/BankImportTab';
 import CategorizationRulesTab from '@/components/integracoes/CategorizationRulesTab';
+import BackupTab from '@/components/integracoes/backup/BackupTab';
 import { cn } from '@/lib/utils';
 import { MacroGroup } from '@/lib/calculations';
 import { SEED_CATEGORIES } from '@/lib/seeds';
@@ -408,6 +409,7 @@ const IntegracoesPage: React.FC = () => {
           <TabsTrigger value="rules"><Settings2 className="mr-2 h-4 w-4" />Regras de Categorização</TabsTrigger>
           <TabsTrigger value="legacy"><FileText className="mr-2 h-4 w-4" />Importar (genérico)</TabsTrigger>
           <TabsTrigger value="export"><Download className="mr-2 h-4 w-4" />Exportar</TabsTrigger>
+          <TabsTrigger value="backup"><ShieldCheck className="mr-2 h-4 w-4" />Cópias de Segurança</TabsTrigger>
         </TabsList>
         <TabsContent value="bank" className="space-y-4">
           <BankImportTab userId={activeUserId} />
@@ -420,6 +422,9 @@ const IntegracoesPage: React.FC = () => {
         </TabsContent>
         <TabsContent value="export" className="space-y-4">
           <ExportTab userId={activeUserId} dateFormat={dateFormat} />
+        </TabsContent>
+        <TabsContent value="backup" className="space-y-4">
+          <BackupTab />
         </TabsContent>
       </Tabs>
     </div>

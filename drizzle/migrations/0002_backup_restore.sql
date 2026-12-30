@@ -208,28 +208,49 @@ LANGUAGE sql IMMUTABLE SET search_path = pg_catalog AS $$
   FROM unnest(cols) c
 $$;
 
+-- Identifiers embedded in a saved filter follow the identifier map (forward on restore, backward for comparison).
+CREATE FUNCTION backup_private.remap_json(j jsonb, p_op uuid, p_forward boolean) RETURNS jsonb
+LANGUAGE plpgsql STABLE SET search_path = pg_catalog AS $$
+DECLARE
+  t text := j::text;
+  m record;
+BEGIN
+  IF j IS NULL THEN RETURN NULL; END IF;
+  FOR m IN SELECT x.old_id::text AS o, x.new_id::text AS n FROM backup_private.restore_id_map x
+           WHERE x.operation_id = p_op AND x.old_id <> x.new_id LOOP
+    IF p_forward THEN t := replace(t, m.o, m.n); ELSE t := replace(t, m.n, m.o); END IF;
+  END LOOP;
+  RETURN t::jsonb;
+END $$;
+
 -- Restored row -> the identifiers it had in the backup (for comparison only).
 CREATE FUNCTION backup_private.unmap_row(j jsonb, p_op uuid, p_entity text) RETURNS jsonb
 LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
-  SELECT j || coalesce((
+  SELECT CASE WHEN p_entity = 'saved_filters'
+              THEN x.j || jsonb_build_object('filter_config', backup_private.remap_json(x.j -> 'filter_config', p_op, false))
+              ELSE x.j END
+  FROM (SELECT j || coalesce((
     SELECT jsonb_object_agg(k.col, m.old_id)
     FROM (SELECT 'id'::text AS col, p_entity AS target
           UNION ALL SELECT r.col, r.target FROM backup_private.refs() r WHERE r.entity = p_entity) k
     JOIN backup_private.restore_id_map m
       ON m.operation_id = p_op AND m.entity = k.target AND m.new_id = nullif(j ->> k.col, '')::uuid
-  ), '{}'::jsonb)
+  ), '{}'::jsonb) AS j) x
 $$;
 
 -- Backup row -> the row to insert for the destination owner.
 CREATE FUNCTION backup_private.map_row(r jsonb, p_op uuid, p_entity text, p_uid uuid) RETURNS jsonb
 LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
-  SELECT r || jsonb_build_object('user_id', p_uid) || coalesce((
+  SELECT CASE WHEN p_entity = 'saved_filters'
+              THEN x.j || jsonb_build_object('filter_config', backup_private.remap_json(x.j -> 'filter_config', p_op, true))
+              ELSE x.j END
+  FROM (SELECT r || jsonb_build_object('user_id', p_uid) || coalesce((
     SELECT jsonb_object_agg(k.col, m.new_id)
     FROM (SELECT 'id'::text AS col, p_entity AS target
           UNION ALL SELECT f.col, f.target FROM backup_private.refs() f WHERE f.entity = p_entity) k
     JOIN backup_private.restore_id_map m
       ON m.operation_id = p_op AND m.entity = k.target AND m.old_id = nullif(r ->> k.col, '')::uuid
-  ), '{}'::jsonb)
+  ), '{}'::jsonb) AS j) x
 $$;
 
 CREATE FUNCTION backup_private.sha256_hex(t text) RETURNS text
@@ -700,6 +721,8 @@ BEGIN
       FROM backup_private.restore_staging s, jsonb_array_elements(s.rows) r
       WHERE s.operation_id = $1 AND s.entity = $2 $q$, e.tbl) USING o.id, e.entity;
   END LOOP;
+  -- Fresh statistics, so that the per-row identifier lookups below use the index.
+  ANALYZE backup_private.restore_id_map;
   SELECT count(*) FILTER (WHERE m.old_id = m.new_id), count(*) FILTER (WHERE m.old_id <> m.new_id)
   INTO v_kept, v_new FROM backup_private.restore_id_map m WHERE m.operation_id = o.id;
 

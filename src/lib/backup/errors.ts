@@ -47,7 +47,19 @@ export function toBackupError(e: unknown): BackupError {
     return new BackupError('BACKUP_TIMEOUT', 'A operação demorou demasiado e foi anulada. Nada foi alterado.');
   }
   if (/failed to fetch|network|load failed/i.test(text)) return new BackupError('BACKUP_NETWORK', MESSAGES.BACKUP_NETWORK);
-  return new BackupError('BACKUP_UNKNOWN', `A operação falhou e foi anulada. Nada foi alterado.`, text.slice(0, 300));
+  // The database itself answered with an error (SQLSTATE): the transaction was rolled back, nothing changed.
+  if (/^[0-9A-Z]{5}$/.test(String((e as any)?.code ?? ''))) {
+    return new BackupError('BACKUP_DB_ERROR', 'A base de dados recusou a operação e anulou-a. Nada foi alterado.', text.slice(0, 300));
+  }
+  return new BackupError('BACKUP_UNKNOWN', 'A operação falhou sem resposta clara do servidor.', text.slice(0, 300));
 }
 
 export const backupMessage = (code: string) => MESSAGES[code] ?? 'Ocorreu um erro.';
+
+/** The sentence to show for anything thrown by backup code or by the server. */
+export function userMessage(e: unknown): string {
+  const b = toBackupError(e);
+  const fromServer = !!e && typeof e === 'object' && ('details' in (e as object) || 'hint' in (e as object));
+  if (b.code === 'BACKUP_UNKNOWN' && e instanceof Error && !fromServer && e.message) return e.message;
+  return b.message;
+}
