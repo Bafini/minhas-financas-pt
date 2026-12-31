@@ -919,6 +919,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ensure_default_categories: { Args: Record<PropertyKey, never>; Returns: undefined }
       backup_account_state: { Args: Record<PropertyKey, never>; Returns: Json }
       backup_export_begin: {
         Args: { p_format_version: string; p_kind: string; p_purpose: string }

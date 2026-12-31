@@ -61,6 +61,7 @@ const CategoriasPage: React.FC = () => {
   useEffect(() => { loadCategories(); }, [user]);
 
   const handleSaveCategory = async () => {
+    if (!canWrite) return;
     if (!user || !catName.trim()) return;
     try {
       if (editingCat) {
@@ -78,6 +79,7 @@ const CategoriasPage: React.FC = () => {
   };
 
   const handleSaveSubcategory = async () => {
+    if (!canWrite) return;
     if (!user || !subName.trim() || !parentCatId) return;
     try {
       if (editingSub) {
@@ -95,11 +97,13 @@ const CategoriasPage: React.FC = () => {
   };
 
   const toggleCategoryActive = async (cat: any) => {
+    if (!canWrite) return;
     await supabase.from('categories').update({ is_active: !cat.is_active }).eq('id', cat.id);
     loadCategories();
   };
 
   const handleDeleteCategory = async (cat: any) => {
+    if (!canWrite) return;
     const count = txCounts[`cat_${cat.id}`] || 0;
     const msg = count > 0
       ? `Esta categoria tem ${count} transações associadas. As transações ficarão sem categoria. Eliminar?`
@@ -118,6 +122,7 @@ const CategoriasPage: React.FC = () => {
   };
 
   const handleDeleteSubcategory = async (sub: any) => {
+    if (!canWrite) return;
     const count = txCounts[`sub_${sub.id}`] || 0;
     const msg = count > 0
       ? `Esta subcategoria tem ${count} transações. As transações ficarão sem subcategoria. Eliminar?`
@@ -145,10 +150,12 @@ const CategoriasPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight">Categorias</h1>
           <p className="text-sm text-muted-foreground">{categories.length} categorias</p>
         </div>
-        <Button onClick={() => { setEditingCat(null); setCatName(''); setCatGroup('Despesas'); setDialogOpen(true); }}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nova Categoria
-        </Button>
+        {canWrite && (
+          <Button onClick={() => { setEditingCat(null); setCatName(''); setCatGroup('Despesas'); setDialogOpen(true); }}>
+            <Plus className="mr-2 h-4 w-4" />
+            Nova Categoria
+          </Button>
+        )}
       </div>
 
       {(['Rendimentos', 'Despesas', 'Investimentos'] as const).map(group => (
@@ -170,22 +177,24 @@ const CategoriasPage: React.FC = () => {
                       <span className={cn('text-sm font-medium', !cat.is_active && 'line-through text-muted-foreground')}>{cat.name}</span>
                       <span className="text-xs text-muted-foreground">({cat.subcategories?.length || 0} sub · {catCount} mov)</span>
                     </div>
-                    <div className="flex items-center gap-1">
-                      <Switch checked={cat.is_active} onCheckedChange={() => toggleCategoryActive(cat)} />
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
-                        setEditingCat(cat); setCatName(cat.name); setCatGroup(cat.group_type); setDialogOpen(true);
-                      }}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteCategory(cat)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => {
-                        setParentCatId(cat.id); setEditingSub(null); setSubName(''); setSubDialogOpen(true);
-                      }}>
-                        <Plus className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
+                    {canWrite && (
+                      <div className="flex items-center gap-1">
+                        <Switch checked={cat.is_active} onCheckedChange={() => toggleCategoryActive(cat)} />
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => {
+                          setEditingCat(cat); setCatName(cat.name); setCatGroup(cat.group_type); setDialogOpen(true);
+                        }}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteCategory(cat)}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="sm" onClick={() => {
+                          setParentCatId(cat.id); setEditingSub(null); setSubName(''); setSubDialogOpen(true);
+                        }}>
+                          <Plus className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   {cat.subcategories?.map((sub: any) => {
                     const subCount = txCounts[`sub_${sub.id}`] || 0;
@@ -198,16 +207,18 @@ const CategoriasPage: React.FC = () => {
                             {subCount}
                           </Badge>
                         </div>
-                        <div className="flex items-center gap-1">
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
-                            setEditingSub(sub); setSubName(sub.name); setParentCatId(cat.id); setSubDialogOpen(true);
-                          }}>
-                            <Pencil className="h-3 w-3" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteSubcategory(sub)}>
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </div>
+                        {canWrite && (
+                          <div className="flex items-center gap-1">
+                            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => {
+                              setEditingSub(sub); setSubName(sub.name); setParentCatId(cat.id); setSubDialogOpen(true);
+                            }}>
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                            <Button variant="ghost" size="icon" className="h-6 w-6 text-destructive" onClick={() => handleDeleteSubcategory(sub)}>
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     );
                   })}
@@ -221,7 +232,7 @@ const CategoriasPage: React.FC = () => {
         </Card>
       ))}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={canWrite && dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editingCat ? 'Editar Categoria' : 'Nova Categoria'}</DialogTitle>
@@ -247,7 +258,7 @@ const CategoriasPage: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={subDialogOpen} onOpenChange={setSubDialogOpen}>
+      <Dialog open={canWrite && subDialogOpen} onOpenChange={setSubDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{editingSub ? 'Editar Subcategoria' : 'Nova Subcategoria'}</DialogTitle>

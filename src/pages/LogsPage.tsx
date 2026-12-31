@@ -64,7 +64,7 @@ const PAGE_SIZE = 50;
 const LogsPage: React.FC = () => {
   const { fdTime } = useDateFormat();
   const { user } = useAuth();
-  const { activeUserId } = useActiveProfile();
+  const { activeUserId, canWrite } = useActiveProfile();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [count, setCount] = useState(0);
   const [page, setPage] = useState(0);
@@ -105,6 +105,7 @@ const LogsPage: React.FC = () => {
   useEffect(() => { loadLogs(); }, [loadLogs]);
 
   const handleRevert = async (log: AuditLog) => {
+    if (!canWrite) return;
     if (log.entity_type !== 'transaction') {
       toast.error('Apenas movimentos podem ser revertidos');
       return;
@@ -135,6 +136,7 @@ const LogsPage: React.FC = () => {
   };
 
   const handleDeleteLog = async (id: string) => {
+    if (!canWrite) return;
     const { error } = await supabase.from('audit_logs').delete().eq('id', id);
     if (error) {
       toast.error(error.message);
@@ -192,14 +194,16 @@ const LogsPage: React.FC = () => {
               <TableHead className="w-[100px]">Tipo</TableHead>
               <TableHead>Descrição</TableHead>
               <TableHead className="w-[100px]">Origem</TableHead>
-              <TableHead className="w-[80px]"></TableHead>
+              {canWrite && (
+                <TableHead className="w-[80px]"></TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {loading ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">A carregar...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={canWrite ? 6 : 5} className="text-center py-8 text-muted-foreground">A carregar...</TableCell></TableRow>
             ) : logs.length === 0 ? (
-              <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Sem registos</TableCell></TableRow>
+              <TableRow><TableCell colSpan={canWrite ? 6 : 5} className="text-center py-8 text-muted-foreground">Sem registos</TableCell></TableRow>
             ) : (
               logs.map(log => (
                 <TableRow key={log.id}>
@@ -214,18 +218,20 @@ const LogsPage: React.FC = () => {
                   <TableCell className="text-sm capitalize">{log.entity_type === 'session' ? 'Sessão' : log.entity_type === 'transaction' ? 'Movimento' : log.entity_type}</TableCell>
                   <TableCell className="text-sm text-muted-foreground max-w-[300px] truncate">{getDescription(log)}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{sourceLabels[log.source] || log.source}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      {canRevert(log) && (
-                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleRevert(log)} title="Reverter">
-                          <Undo2 className="h-3.5 w-3.5" />
+                  {canWrite && (
+                    <TableCell>
+                      <div className="flex gap-1">
+                        {canRevert(log) && (
+                          <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleRevert(log)} title="Reverter">
+                            <Undo2 className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteLog(log.id)} title="Apagar log">
+                          <Trash2 className="h-3.5 w-3.5" />
                         </Button>
-                      )}
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDeleteLog(log.id)} title="Apagar log">
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </TableCell>
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}

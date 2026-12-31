@@ -391,7 +391,7 @@ const ImportTab: React.FC<{ userId: string; dateFormat: DateFormatType }> = ({ u
 /* ── Main page ── */
 const IntegracoesPage: React.FC = () => {
   const { user } = useAuth();
-  const { activeUserId } = useActiveProfile();
+  const { activeUserId, canWrite } = useActiveProfile();
   const { dateFormat } = useDateFormat();
 
   if (!user) return null;
@@ -403,23 +403,27 @@ const IntegracoesPage: React.FC = () => {
         <p className="text-sm text-muted-foreground">Importar e exportar transações em formato CSV</p>
       </div>
 
-      <Tabs defaultValue="bank" className="space-y-4">
+      <Tabs defaultValue={canWrite ? "bank" : "export"} className="space-y-4">
         <TabsList className="h-auto max-w-full flex-wrap justify-start">
-          <TabsTrigger value="bank"><Upload className="mr-2 h-4 w-4" />Importar Banco</TabsTrigger>
-          <TabsTrigger value="rules"><Settings2 className="mr-2 h-4 w-4" />Regras de Categorização</TabsTrigger>
-          <TabsTrigger value="legacy"><FileText className="mr-2 h-4 w-4" />Importar (genérico)</TabsTrigger>
+          {canWrite && <>
+            <TabsTrigger value="bank"><Upload className="mr-2 h-4 w-4" />Importar Banco</TabsTrigger>
+            <TabsTrigger value="rules"><Settings2 className="mr-2 h-4 w-4" />Regras de Categorização</TabsTrigger>
+            <TabsTrigger value="legacy"><FileText className="mr-2 h-4 w-4" />Importar (genérico)</TabsTrigger>
+          </>}
           <TabsTrigger value="export"><Download className="mr-2 h-4 w-4" />Exportar</TabsTrigger>
           <TabsTrigger value="backup"><ShieldCheck className="mr-2 h-4 w-4" />Cópias de Segurança</TabsTrigger>
         </TabsList>
-        <TabsContent value="bank" className="space-y-4">
-          <BankImportTab userId={activeUserId} />
-        </TabsContent>
-        <TabsContent value="rules" className="space-y-4">
-          <CategorizationRulesTab userId={activeUserId} />
-        </TabsContent>
-        <TabsContent value="legacy" className="space-y-4">
-          <ImportTab userId={activeUserId} dateFormat={dateFormat} />
-        </TabsContent>
+        {canWrite && <>
+          <TabsContent value="bank" className="space-y-4">
+            <BankImportTab userId={activeUserId} />
+          </TabsContent>
+          <TabsContent value="rules" className="space-y-4">
+            <CategorizationRulesTab userId={activeUserId} />
+          </TabsContent>
+          <TabsContent value="legacy" className="space-y-4">
+            <ImportTab userId={activeUserId} dateFormat={dateFormat} />
+          </TabsContent>
+        </>}
         <TabsContent value="export" className="space-y-4">
           <ExportTab userId={activeUserId} dateFormat={dateFormat} />
         </TabsContent>

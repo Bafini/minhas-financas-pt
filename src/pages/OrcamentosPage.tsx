@@ -68,6 +68,7 @@ const OrcamentosPage: React.FC = () => {
   useEffect(() => { loadData(); }, [user, month, year]);
 
   const handleSave = async () => {
+    if (!canWrite) return;
     if (!user || !formCatId || !formAmount) return;
     try {
       const existing = budgets.find(b => b.category_id === formCatId);
@@ -105,10 +106,12 @@ const OrcamentosPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight">Orçamentos</h1>
           <p className="text-sm text-muted-foreground">Controlo mensal por categoria</p>
         </div>
-        <Button onClick={() => { setFormCatId(''); setFormAmount(''); setDialogOpen(true); }}>
-          <Plus className="mr-2 h-4 w-4" />
-          Definir Orçamento
-        </Button>
+        {canWrite && (
+          <Button onClick={() => { setFormCatId(''); setFormAmount(''); setDialogOpen(true); }}>
+            <Plus className="mr-2 h-4 w-4" />
+            Definir Orçamento
+          </Button>
+        )}
       </div>
 
       <div className="flex gap-4">
@@ -180,7 +183,7 @@ const OrcamentosPage: React.FC = () => {
         </Card>
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={canWrite && dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Definir Orçamento</DialogTitle>

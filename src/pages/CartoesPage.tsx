@@ -32,7 +32,7 @@ const LIMIT_TYPES = [
 
 const CartoesPage: React.FC = () => {
   const { user } = useAuth();
-  const { activeUserId } = useActiveProfile();
+  const { activeUserId, canWrite } = useActiveProfile();
   const [cards, setCards] = useState<FuelCard[]>([]);
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,6 +128,7 @@ const CartoesPage: React.FC = () => {
   };
 
   const handleSave = async () => {
+    if (!canWrite) return;
     if (!user || !formName || !formLimit) return;
     const payload = {
       user_id: activeUserId,
@@ -175,6 +176,7 @@ const CartoesPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!canWrite) return;
     if (!confirm('Eliminar este cartão?')) return;
     const { error } = await supabase.from('fuel_cards').delete().eq('id', id);
     if (error) {
@@ -199,10 +201,12 @@ const CartoesPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight">Cartões</h1>
           <p className="text-sm text-muted-foreground">Gestão de cartões e plafonds mensais</p>
         </div>
-        <Button onClick={openNew}>
-          <Plus className="mr-2 h-4 w-4" />
-          Novo Cartão
-        </Button>
+        {canWrite && (
+          <Button onClick={openNew}>
+            <Plus className="mr-2 h-4 w-4" />
+            Novo Cartão
+          </Button>
+        )}
       </div>
 
       {/* Monthly Summary */}
@@ -335,14 +339,16 @@ const CartoesPage: React.FC = () => {
                         </div>
                       )}
                     </div>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" onClick={() => openEdit(card)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleDelete(card.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {canWrite && (
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" onClick={() => openEdit(card)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="text-destructive" onClick={() => handleDelete(card.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -352,7 +358,7 @@ const CartoesPage: React.FC = () => {
       </Card>
 
       {/* Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={canWrite && dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editCard ? 'Editar Cartão' : 'Novo Cartão'}</DialogTitle>

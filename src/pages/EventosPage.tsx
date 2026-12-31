@@ -21,7 +21,7 @@ import { cn } from '@/lib/utils';
 const EventosPage: React.FC = () => {
   const { fd } = useDateFormat();
   const { user } = useAuth();
-  const { activeUserId } = useActiveProfile();
+  const { activeUserId, canWrite } = useActiveProfile();
   const [transactions, setTransactions] = useState<any[]>([]);
   const [eventLabels, setEventLabels] = useState<any[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<string | null>(null);
@@ -94,6 +94,7 @@ const EventosPage: React.FC = () => {
   };
 
   const handleCreateEvent = async () => {
+    if (!canWrite) return;
     if (!user || !eventName) return;
     const { error } = await supabase.from('event_labels').insert({
       user_id: activeUserId,
@@ -111,6 +112,7 @@ const EventosPage: React.FC = () => {
   };
 
   const handleToggleActive = async (id: string, currentActive: boolean) => {
+    if (!canWrite) return;
     const { error } = await supabase
       .from('event_labels')
       .update({ is_active: !currentActive })
@@ -123,6 +125,7 @@ const EventosPage: React.FC = () => {
   };
 
   const handleDeleteEvent = async (label: string) => {
+    if (!canWrite) return;
     if (!user) return;
     if (!confirm(`Eliminar evento "${label}"? As transações serão desassociadas mas não eliminadas.`)) return;
     const { error: txError } = await supabase
@@ -147,10 +150,12 @@ const EventosPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight">Eventos e Viagens</h1>
           <p className="text-sm text-muted-foreground">Agrupamento de transações por evento</p>
         </div>
-        <Button onClick={() => setDialogOpen(true)}>
-          <Plus className="mr-2 h-4 w-4" />
-          Novo Evento
-        </Button>
+        {canWrite && (
+          <Button onClick={() => setDialogOpen(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Novo Evento
+          </Button>
+        )}
       </div>
 
       <div className="flex items-center gap-4">
@@ -188,22 +193,24 @@ const EventosPage: React.FC = () => {
                   <h3 className="text-sm font-medium">{event.label}</h3>
                   {!event.is_active && <Badge variant="outline" className="text-xs">Inativo</Badge>}
                 </div>
-                <div className="flex items-center gap-1">
-                  <Switch
-                    checked={event.is_active}
-                    onCheckedChange={() => handleToggleActive(event.id, event.is_active)}
-                    onClick={e => e.stopPropagation()}
-                    className="scale-75"
-                  />
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-destructive"
-                    onClick={e => { e.stopPropagation(); handleDeleteEvent(event.label); }}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
+                {canWrite && (
+                  <div className="flex items-center gap-1">
+                    <Switch
+                      checked={event.is_active}
+                      onCheckedChange={() => handleToggleActive(event.id, event.is_active)}
+                      onClick={e => e.stopPropagation()}
+                      className="scale-75"
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-destructive"
+                      onClick={e => { e.stopPropagation(); handleDeleteEvent(event.label); }}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                )}
               </div>
               {event.count > 0 ? (
                 <>
@@ -248,14 +255,16 @@ const EventosPage: React.FC = () => {
                   <p className="text-xs text-muted-foreground">Custo Total</p>
                   <p className="text-lg font-bold financial-value">{formatCurrency(eventTotal)}</p>
                 </div>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => handleDeleteEvent(selectedEvent)}
-                >
-                  <Trash2 className="mr-1 h-3.5 w-3.5" />
-                  Eliminar
-                </Button>
+                {canWrite && (
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleDeleteEvent(selectedEvent)}
+                  >
+                    <Trash2 className="mr-1 h-3.5 w-3.5" />
+                    Eliminar
+                  </Button>
+                )}
               </div>
             </div>
           </CardHeader>
@@ -284,7 +293,7 @@ const EventosPage: React.FC = () => {
         </Card>
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={canWrite && dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>Novo Evento</DialogTitle></DialogHeader>
           <div className="space-y-4 pt-4">

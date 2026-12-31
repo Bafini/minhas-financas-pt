@@ -29,31 +29,7 @@ export const SEED_CATEGORIES: CategorySeed[] = [
   { name: 'Investimentos', group_type: 'Investimentos', subcategories: ['Fundos', 'Ações', 'Crypto', 'PPR', 'Certificados de A', 'Outros Inv', 'Empresas'] },
 ];
 
-export async function seedCategoriesForUser(userId: string): Promise<void> {
-  // Check if user already has categories
-  const { count } = await supabase
-    .from('categories')
-    .select('*', { count: 'exact', head: true })
-    .eq('user_id', userId);
-
-  if (count && count > 0) return;
-
-  for (const cat of SEED_CATEGORIES) {
-    const { data: category, error: catError } = await supabase
-      .from('categories')
-      .insert({ user_id: userId, name: cat.name, group_type: cat.group_type })
-      .select()
-      .single();
-
-    if (catError || !category) continue;
-
-    const subcats = cat.subcategories.map((name, idx) => ({
-      category_id: category.id,
-      user_id: userId,
-      name,
-      sort_order: idx,
-    }));
-
-    await supabase.from('subcategories').insert(subcats);
-  }
+export async function seedCategoriesForUser(): Promise<void> {
+  const { error } = await supabase.rpc('ensure_default_categories');
+  if (error) throw error;
 }
