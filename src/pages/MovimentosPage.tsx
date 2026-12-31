@@ -194,6 +194,7 @@ const MovimentosPage: React.FC = () => {
   const canOfferRule = !!editTx && ruleSourceText.length >= 3 && !!formCategory;
 
   const handleSave = async () => {
+    if (!canWrite) return;
     if (!user) return;
     const fuelCardIdValue = hasCards(formSubcategory, formMacroGroup) && formFuelCardId ? formFuelCardId : null;
     const payload = {
@@ -255,6 +256,7 @@ const MovimentosPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!canWrite) return;
     if (isDemo) { toast.error('A conta demo não permite apagar dados'); return; }
     if (!confirm('Eliminar este movimento?')) return;
     const deletedTx = transactions.find(t => t.id === id);
@@ -275,6 +277,7 @@ const MovimentosPage: React.FC = () => {
   };
 
   const handleInlineSave = async () => {
+    if (!canWrite) return;
     if (!user || !inlineAmount || !inlineDate) return;
     const fuelCardIdValue = hasCards(inlineSubcategory, inlineMacroGroup) && inlineFuelCardId ? inlineFuelCardId : null;
     const payload = {
@@ -321,6 +324,7 @@ const MovimentosPage: React.FC = () => {
   };
 
   const handleDuplicateSubmit = async (lines: { date: string; amount: number }[]) => {
+    if (!canWrite) return;
     if (!user || !duplicateTx) return;
     const payloads = lines.map(l => ({
       user_id: activeUserId,
@@ -352,6 +356,7 @@ const MovimentosPage: React.FC = () => {
   };
 
   const handleBulkSubmit = async (lines: { date: string; macro_group: MacroGroup; category_id: string | null; subcategory_id: string | null; amount: number; event_label: string | null }[]) => {
+    if (!canWrite) return;
     if (!user) return;
     const payloads = lines.map(l => ({ ...l, user_id: activeUserId }));
     const { data: inserted, error } = await supabase.from('transactions').insert(payloads).select();
@@ -456,7 +461,9 @@ const MovimentosPage: React.FC = () => {
             <Input
               type="date"
               value={movementsUpdatedUntil}
+                disabled={!canWrite}
               onChange={async (e) => {
+                if (!canWrite) return;
                 const val = e.target.value;
                 setMovementsUpdatedUntil(val);
                 await supabase.from('profiles').update({ movements_updated_until: val || null }).eq('user_id', activeUserId);
@@ -465,18 +472,20 @@ const MovimentosPage: React.FC = () => {
               className="h-8 w-[150px] text-sm"
             />
           </div>
-          <Button variant="outline" className="flex-1 md:flex-none" onClick={() => setBulkOpen(true)}>
-            <ListPlus className="mr-2 h-4 w-4" />
-            Adicionar Vários
-          </Button>
-          <Button variant="outline" className="flex-1 md:flex-none" onClick={() => setInlineOpen(!inlineOpen)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Adicionar Rápido
-          </Button>
-          <Button className="w-full md:w-auto" onClick={openNew}>
-            <Plus className="mr-2 h-4 w-4" />
-            Novo Movimento
-          </Button>
+          {canWrite && <>
+            <Button variant="outline" className="flex-1 md:flex-none" onClick={() => setBulkOpen(true)}>
+              <ListPlus className="mr-2 h-4 w-4" />
+              Adicionar Vários
+            </Button>
+            <Button variant="outline" className="flex-1 md:flex-none" onClick={() => setInlineOpen(!inlineOpen)}>
+              <Plus className="mr-2 h-4 w-4" />
+              Adicionar Rápido
+            </Button>
+            <Button className="w-full md:w-auto" onClick={openNew}>
+              <Plus className="mr-2 h-4 w-4" />
+              Novo Movimento
+            </Button>
+          </>}
         </div>
       </div>
 
@@ -578,7 +587,7 @@ const MovimentosPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {inlineOpen && isMobile && (
+      {canWrite && inlineOpen && isMobile && (
         <section aria-label="Adicionar Rápido" className="min-w-0 space-y-4 border-y py-4">
           <h2 className="font-semibold">Adicionar Rápido</h2>
           {inlineFields.map(field => (
@@ -605,12 +614,14 @@ const MovimentosPage: React.FC = () => {
               <TableHead>Subcategoria</TableHead>
               <TableHead className="text-right">Valor</TableHead>
               <TableHead>Evento</TableHead>
-              <TableHead className="w-[80px]"></TableHead>
+              {canWrite && (
+                <TableHead className="w-[80px]"></TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
             {/* Inline add row (desktop) */}
-            {inlineOpen && !isMobile && (
+            {canWrite && inlineOpen && !isMobile && (
               <TableRow className="bg-muted/30">
                 {inlineFields.map(field => <TableCell key={field.label}>{field.control}</TableCell>)}
                 <TableCell>
@@ -622,12 +633,12 @@ const MovimentosPage: React.FC = () => {
               </TableRow>
             )}
             {loading ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">A carregar...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={canWrite ? 7 : 6} className="text-center py-8 text-muted-foreground">A carregar...</TableCell></TableRow>
             ) : transactions.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">Sem movimentos</TableCell></TableRow>
+              <TableRow><TableCell colSpan={canWrite ? 7 : 6} className="text-center py-8 text-muted-foreground">Sem movimentos</TableCell></TableRow>
             ) : (
               transactions.map(tx => (
-                <TableRow key={tx.id} className="cursor-pointer hover:bg-muted/50" onClick={() => openEdit(tx)}>
+                <TableRow key={tx.id} className={canWrite ? "cursor-pointer hover:bg-muted/50" : undefined} onClick={canWrite ? () => openEdit(tx) : undefined}>
                   <TableCell className="tabular-nums text-sm">{fd(tx.date)}</TableCell>
                   <TableCell>
                     <Badge variant="secondary" className={cn('text-xs', groupBadgeClass[tx.macro_group])}>
@@ -640,19 +651,21 @@ const MovimentosPage: React.FC = () => {
                     {formatCurrency(Number(tx.amount))}
                   </TableCell>
                   <TableCell className="max-w-[150px] truncate text-sm text-muted-foreground">{tx.event_label || ''}</TableCell>
-                  <TableCell>
-                    <div className="flex gap-1">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={e => { e.stopPropagation(); openDuplicate(tx); }} title="Duplicar">
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={e => { e.stopPropagation(); openEdit(tx); }}>
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={e => { e.stopPropagation(); handleDelete(tx.id); }}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </TableCell>
+                  {canWrite && (
+                    <TableCell>
+                      <div className="flex gap-1">
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={e => { e.stopPropagation(); openDuplicate(tx); }} title="Duplicar">
+                          <Copy className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7" onClick={e => { e.stopPropagation(); openEdit(tx); }}>
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={e => { e.stopPropagation(); handleDelete(tx.id); }}>
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  )}
                 </TableRow>
               ))
             )}
@@ -676,118 +689,120 @@ const MovimentosPage: React.FC = () => {
       </Card>
 
       {/* Edit/New Sheet */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent className="flex h-[100dvh] w-full flex-col overflow-hidden p-4 sm:max-w-sm sm:p-6">
-          <SheetHeader className="shrink-0 pr-8 text-left">
-            <SheetTitle>{newTx ? 'Novo Movimento' : 'Editar Movimento'}</SheetTitle>
-          </SheetHeader>
-          <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
-            <div className="space-y-2">
-              <Label>Data</Label>
-              <Input aria-label="Data" className="min-w-0 w-full text-base md:text-sm" type="date" value={formDate} onChange={e => setFormDate(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label>Grupo</Label>
-              <Select value={formMacroGroup} onValueChange={v => setFormMacroGroup(v as MacroGroup)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {MACRO_GROUPS.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>Categoria</Label>
-              <Select value={formCategory} onValueChange={v => { setFormCategory(v); setFormSubcategory(''); }}>
-                <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
-                <SelectContent>
-                  {categories
-                    .filter(c => c.group_type === formMacroGroup)
-                    .map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            {subcats.length > 0 && (
+      {canWrite && <>
+        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+          <SheetContent className="flex h-[100dvh] w-full flex-col overflow-hidden p-4 sm:max-w-sm sm:p-6">
+            <SheetHeader className="shrink-0 pr-8 text-left">
+              <SheetTitle>{newTx ? 'Novo Movimento' : 'Editar Movimento'}</SheetTitle>
+            </SheetHeader>
+            <div className="mt-4 min-h-0 flex-1 space-y-4 overflow-y-auto pb-4">
               <div className="space-y-2">
-                <Label>Subcategoria</Label>
-                <Select value={formSubcategory} onValueChange={setFormSubcategory}>
-                  <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                <Label>Data</Label>
+                <Input aria-label="Data" className="min-w-0 w-full text-base md:text-sm" type="date" value={formDate} onChange={e => setFormDate(e.target.value)} />
+              </div>
+              <div className="space-y-2">
+                <Label>Grupo</Label>
+                <Select value={formMacroGroup} onValueChange={v => setFormMacroGroup(v as MacroGroup)}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    {subcats.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
+                    {MACRO_GROUPS.map(g => <SelectItem key={g} value={g}>{g}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-            )}
-            {showFormCard && (
               <div className="space-y-2">
-                <Label>Cartão</Label>
-                <Select value={formFuelCardId || 'none'} onValueChange={v => setFormFuelCardId(v === 'none' ? '' : v)}>
+                <Label>Categoria</Label>
+                <Select value={formCategory} onValueChange={v => { setFormCategory(v); setFormSubcategory(''); }}>
                   <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">Nenhum</SelectItem>
-                    {formAvailableCards.map(fc => (
-                      <SelectItem key={fc.id} value={fc.id}>{fc.card_name}</SelectItem>
-                    ))}
+                    {categories
+                      .filter(c => c.group_type === formMacroGroup)
+                      .map(c => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>
-            )}
-            <div className="space-y-2">
-              <Label>Valor (€)</Label>
-              <Input aria-label="Valor (€)" className="text-base md:text-sm" type="number" step="0.01" value={formAmount} onChange={e => setFormAmount(e.target.value)} />
-            </div>
-            <div className="space-y-2">
-              <Label>Evento</Label>
-              <Select value={formEventLabel || 'none'} onValueChange={v => setFormEventLabel(v === 'none' ? '' : v)}>
-                <SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">Nenhum</SelectItem>
-                  {eventLabels.map(el => <SelectItem key={el.id} value={el.name}>{el.name}</SelectItem>)}
-                </SelectContent>
-              </Select>
-            </div>
-            {canOfferRule && (
-              <div className="space-y-2 rounded-md border p-3">
-                <div className="flex items-start gap-2">
-                  <Checkbox id="create-rule" checked={formCreateRule} onCheckedChange={v => setFormCreateRule(!!v)} />
-                  <div className="min-w-0">
-                    <Label htmlFor="create-rule" className="cursor-pointer">Criar regra para movimentos semelhantes</Label>
-                    <p className="truncate text-xs text-muted-foreground" title={ruleSourceText}>Descrição contém «{ruleSourceText}»</p>
-                  </div>
-                </div>
-                {formCreateRule && (
-                  <Select value={formRuleScope} onValueChange={v => setFormRuleScope(v as 'all' | 'bank' | 'account')}>
-                    <SelectTrigger aria-label="Âmbito da regra"><SelectValue /></SelectTrigger>
+              {subcats.length > 0 && (
+                <div className="space-y-2">
+                  <Label>Subcategoria</Label>
+                  <Select value={formSubcategory} onValueChange={setFormSubcategory}>
+                    <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="all">Todos os bancos</SelectItem>
-                      {(editTx as any)?.bank_source && <SelectItem value="bank">Só este banco ({String((editTx as any).bank_source).toUpperCase()})</SelectItem>}
-                      {(editTx as any)?.bank_source && (editTx as any)?.account_ref && <SelectItem value="account">Só esta conta ({(editTx as any).account_ref})</SelectItem>}
+                      {subcats.map((s: any) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
                     </SelectContent>
                   </Select>
-                )}
+                </div>
+              )}
+              {showFormCard && (
+                <div className="space-y-2">
+                  <Label>Cartão</Label>
+                  <Select value={formFuelCardId || 'none'} onValueChange={v => setFormFuelCardId(v === 'none' ? '' : v)}>
+                    <SelectTrigger><SelectValue placeholder="Selecionar..." /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Nenhum</SelectItem>
+                      {formAvailableCards.map(fc => (
+                        <SelectItem key={fc.id} value={fc.id}>{fc.card_name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div className="space-y-2">
+                <Label>Valor (€)</Label>
+                <Input aria-label="Valor (€)" className="text-base md:text-sm" type="number" step="0.01" value={formAmount} onChange={e => setFormAmount(e.target.value)} />
               </div>
-            )}
-          </div>
-          <div className="flex shrink-0 gap-2 border-t pt-3 pb-[env(safe-area-inset-bottom)]">
-            <Button onClick={handleSave} className="flex-1">Guardar</Button>
-            <Button variant="outline" onClick={() => setSheetOpen(false)}>Cancelar</Button>
-          </div>
-        </SheetContent>
-      </Sheet>
+              <div className="space-y-2">
+                <Label>Evento</Label>
+                <Select value={formEventLabel || 'none'} onValueChange={v => setFormEventLabel(v === 'none' ? '' : v)}>
+                  <SelectTrigger><SelectValue placeholder="Nenhum" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="none">Nenhum</SelectItem>
+                    {eventLabels.map(el => <SelectItem key={el.id} value={el.name}>{el.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              {canOfferRule && (
+                <div className="space-y-2 rounded-md border p-3">
+                  <div className="flex items-start gap-2">
+                    <Checkbox id="create-rule" checked={formCreateRule} onCheckedChange={v => setFormCreateRule(!!v)} />
+                    <div className="min-w-0">
+                      <Label htmlFor="create-rule" className="cursor-pointer">Criar regra para movimentos semelhantes</Label>
+                      <p className="truncate text-xs text-muted-foreground" title={ruleSourceText}>Descrição contém «{ruleSourceText}»</p>
+                    </div>
+                  </div>
+                  {formCreateRule && (
+                    <Select value={formRuleScope} onValueChange={v => setFormRuleScope(v as 'all' | 'bank' | 'account')}>
+                      <SelectTrigger aria-label="Âmbito da regra"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Todos os bancos</SelectItem>
+                        {(editTx as any)?.bank_source && <SelectItem value="bank">Só este banco ({String((editTx as any).bank_source).toUpperCase()})</SelectItem>}
+                        {(editTx as any)?.bank_source && (editTx as any)?.account_ref && <SelectItem value="account">Só esta conta ({(editTx as any).account_ref})</SelectItem>}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+              )}
+            </div>
+            <div className="flex shrink-0 gap-2 border-t pt-3 pb-[env(safe-area-inset-bottom)]">
+              <Button onClick={handleSave} className="flex-1">Guardar</Button>
+              <Button variant="outline" onClick={() => setSheetOpen(false)}>Cancelar</Button>
+            </div>
+          </SheetContent>
+        </Sheet>
 
-      <DuplicateDialog
-        open={duplicateOpen}
-        onOpenChange={setDuplicateOpen}
-        transaction={duplicateTx}
-        onSubmit={handleDuplicateSubmit}
-      />
+        <DuplicateDialog
+          open={duplicateOpen}
+          onOpenChange={setDuplicateOpen}
+          transaction={duplicateTx}
+          onSubmit={handleDuplicateSubmit}
+        />
 
-      <BulkAddDialog
-        open={bulkOpen}
-        onOpenChange={setBulkOpen}
-        categories={categories}
-        eventLabels={eventLabels}
-        onSubmit={handleBulkSubmit}
-      />
+        <BulkAddDialog
+          open={bulkOpen}
+          onOpenChange={setBulkOpen}
+          categories={categories}
+          eventLabels={eventLabels}
+          onSubmit={handleBulkSubmit}
+        />
+      </>}
     </div>
   );
 };

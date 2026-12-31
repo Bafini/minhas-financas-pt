@@ -79,6 +79,7 @@ const RecorrenciasPage: React.FC = () => {
   };
 
   const handleSave = async () => {
+    if (!canWrite) return;
     if (!user || !formName || !formAmount || !formStart) return;
     const payload = {
       user_id: activeUserId,
@@ -106,6 +107,7 @@ const RecorrenciasPage: React.FC = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!canWrite) return;
     if (!confirm('Eliminar esta recorrência?')) return;
     await supabase.from('recurring_rules').delete().eq('id', id);
     toast.success('Recorrência eliminada');
@@ -113,6 +115,7 @@ const RecorrenciasPage: React.FC = () => {
   };
 
   const toggleActive = async (rule: any) => {
+    if (!canWrite) return;
     await supabase.from('recurring_rules').update({ is_active: !rule.is_active }).eq('id', rule.id);
     loadData();
   };
@@ -157,6 +160,7 @@ const RecorrenciasPage: React.FC = () => {
   };
 
   const generateOccurrences = async (rule: any) => {
+    if (!canWrite) return;
     if (!user) return;
     const dates = buildOccurrenceDates(rule);
     if (dates.length === 0) { toast.info('Sem ocorrências a gerar'); return; }
@@ -203,10 +207,12 @@ const RecorrenciasPage: React.FC = () => {
           <h1 className="text-2xl font-bold tracking-tight">Recorrências</h1>
           <p className="text-sm text-muted-foreground">{rules.length} regras</p>
         </div>
-        <Button onClick={openNew}>
-          <Plus className="mr-2 h-4 w-4" />
-          Nova Recorrência
-        </Button>
+        {canWrite && (
+          <Button onClick={openNew}>
+            <Plus className="mr-2 h-4 w-4" />
+            Nova Recorrência
+          </Button>
+        )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -224,18 +230,20 @@ const RecorrenciasPage: React.FC = () => {
               {rule.categories?.name && (
                 <p className="text-xs text-muted-foreground">{rule.categories.name}{rule.subcategories?.name ? ` > ${rule.subcategories.name}` : ''}</p>
               )}
-              <div className="mt-4 flex gap-2">
-                <Switch checked={rule.is_active} onCheckedChange={() => toggleActive(rule)} />
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(rule)}>
-                  <Pencil className="h-3.5 w-3.5" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(rule.id)}>
-                  <Trash2 className="h-3.5 w-3.5" />
-                </Button>
-                <Button variant="outline" size="sm" className="ml-auto text-xs" onClick={() => generateOccurrences(rule)}>
-                  Gerar
-                </Button>
-              </div>
+              {canWrite && (
+                <div className="mt-4 flex gap-2">
+                  <Switch checked={rule.is_active} onCheckedChange={() => toggleActive(rule)} />
+                  <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => openEdit(rule)}>
+                    <Pencil className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => handleDelete(rule.id)}>
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                  <Button variant="outline" size="sm" className="ml-auto text-xs" onClick={() => generateOccurrences(rule)}>
+                    Gerar
+                  </Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         ))}
@@ -250,7 +258,7 @@ const RecorrenciasPage: React.FC = () => {
         </Card>
       )}
 
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+      <Dialog open={canWrite && dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader><DialogTitle>{editing ? 'Editar Recorrência' : 'Nova Recorrência'}</DialogTitle></DialogHeader>
           <div className="space-y-4 pt-4">
