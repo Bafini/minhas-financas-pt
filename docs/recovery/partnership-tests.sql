@@ -12,17 +12,17 @@ declare a uuid:=current_setting('test.a')::uuid; b uuid:=current_setting('test.b
 begin
  perform set_config('request.jwt.claim.sub',a::text,true);
  begin
-  insert into public.partnerships(requester_id,target_id,target_email,status) values(a,b,'b@example.invalid','accepted');
+  insert into public.partnerships(requester_id,target_email,status) values(a,'b@example.invalid','accepted');
   raise exception 'Expected pending only';
  exception when insufficient_privilege then null; end;
  begin
   insert into public.partnerships(requester_id,target_id,target_email) values(a,b,'c@example.invalid');
-  raise exception 'Expected email binding';
+  raise exception 'Expected server-only target ID';
  exception when insufficient_privilege then null; end;
- insert into public.partnerships(requester_id,target_id,target_email) values(a,b,'b@example.invalid');
+ insert into public.partnerships(requester_id,target_email) values(a,'b@example.invalid');
  delete from public.partnerships where status='pending';
  if not found then raise exception 'Cancel failed'; end if;
- insert into public.partnerships(requester_id,target_id,target_email) values(a,b,'b@example.invalid');
+ insert into public.partnerships(requester_id,target_email) values(a,'b@example.invalid');
  update public.partnerships set status='accepted' where status='pending';
  if found or (select count(*) from public.transactions)<>1 then raise exception 'Pending isolation'; end if;
  perform set_config('request.jwt.claim.sub',b::text,true);
@@ -30,8 +30,8 @@ begin
  if not found then raise exception 'Reject failed'; end if;
  for i in 1..2 loop
   perform set_config('request.jwt.claim.sub',a::text,true);
-  insert into public.partnerships(requester_id,target_id,target_email,permission_level)
-  values(a,b,'b@example.invalid',case when i=1 then 'read' else 'full' end);
+  insert into public.partnerships(requester_id,target_email,permission_level)
+  values(a,'b@example.invalid',case when i=1 then 'read' else 'full' end);
   perform set_config('request.jwt.claim.sub',b::text,true);
   begin
    update public.partnerships set permission_level='full' where status='pending';
