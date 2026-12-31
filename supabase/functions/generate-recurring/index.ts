@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -12,6 +12,8 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+  if (req.method !== "POST") return new Response("Method not allowed", {status:405});
+  if (!serviceKey || req.headers.get("Authorization") !== "Bearer " + serviceKey) return new Response("Unauthorized", {status:401});
   const supabase = createClient(supabaseUrl, serviceKey);
 
   const today = new Date();
@@ -24,6 +26,7 @@ Deno.serve(async (req) => {
     .from("recurring_rules")
     .select("*")
     .eq("is_active", true)
+    .lte("start_date", todayStr)
     .or(`end_date.is.null,end_date.gte.${todayStr}`);
 
   if (rulesError) {
@@ -58,13 +61,14 @@ Deno.serve(async (req) => {
     if (!shouldGenerate) continue;
 
     // Check if already generated for today
-    const { data: existing } = await supabase
+    const { data: existing, error: existingError } = await supabase
       .from("transactions")
       .select("id")
       .eq("recurring_rule_id", rule.id)
       .eq("date", todayStr)
       .limit(1);
 
+    if (existingError) return new Response("Lookup failed", {status:500});
     if (existing && existing.length > 0) continue;
 
     // Create transaction
@@ -80,7 +84,8 @@ Deno.serve(async (req) => {
       recurring_rule_id: rule.id,
     });
 
-    if (!error) created++;
+    if (error) return new Response("Insert failed", {status:500});
+    created++;
   }
 
   return new Response(JSON.stringify({ created, date: todayStr }), {
