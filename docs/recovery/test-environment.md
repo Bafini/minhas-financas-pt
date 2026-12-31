@@ -1,0 +1,3 @@
+# Isolated test environment
+
+2026-12-31: reused empty Bafini's Project (uungawafzcjgbtyxirgs), Ireland. Production tfkwmoenyktsdmeiqlpe unchanged. Replayed six production migration-history SQL batches, no financial data or auth users copied. Verified 19 public tables, all RLS enabled, zero anon CRUD grants, zero transactions/users, only two cleanup cron jobs active. Deployed generate-recurring from security-hardening with JWT verification enabled; no recurring schedule. This validates migration replay from production history, not yet a GitHub-only rebuild. Pending: synthetic users, security tests, standalone preview configuration, recovery rehearsal from repository only. Never point preview at production or use real backups in this test project.
