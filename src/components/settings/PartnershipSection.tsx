@@ -25,6 +25,7 @@ import {
 interface Partnership {
   id: string;
   requester_id: string;
+  requester_email?: string;
   target_email: string;
   target_id: string | null;
   status: string;
@@ -116,28 +117,28 @@ const PartnershipSection: React.FC = () => {
   };
 
   const handleAccept = async (id: string) => {
-    const { error } = await supabase.from('partnerships' as any).update({ status: 'accepted' }).eq('id', id);
+    const { error } = await supabase.from('partnerships' as any).update({ status: 'accepted' }).eq('id', id).select('id').single();
     if (error) { toast.error('Erro ao aceitar'); return; }
     toast.success('Associação aceite');
     await fetchPartnerships();
   };
 
   const handleReject = async (id: string) => {
-    const { error } = await supabase.from('partnerships' as any).update({ status: 'rejected' }).eq('id', id);
+    const { error } = await supabase.from('partnerships' as any).update({ status: 'rejected' }).eq('id', id).select('id').single();
     if (error) { toast.error('Erro ao rejeitar'); return; }
     toast.success('Pedido rejeitado');
     await fetchPartnerships();
   };
 
   const handleCancel = async (id: string) => {
-    const { error } = await supabase.from('partnerships' as any).delete().eq('id', id);
+    const { error } = await supabase.from('partnerships' as any).delete().eq('id', id).select('id').single();
     if (error) { toast.error('Erro ao cancelar'); return; }
     toast.success('Pedido cancelado');
     await fetchPartnerships();
   };
 
   const handleDissolve = async (id: string) => {
-    const { error } = await supabase.from('partnerships' as any).update({ status: 'dissolved' }).eq('id', id);
+    const { error } = await supabase.from('partnerships' as any).update({ status: 'dissolved' }).eq('id', id).select('id').single();
     if (error) { toast.error('Erro ao terminar associação'); return; }
     toast.success('Associação terminada');
     await fetchPartnerships();
@@ -146,14 +147,15 @@ const PartnershipSection: React.FC = () => {
   const getPartnerName = (p: Partnership) => {
     const partnerId = p.requester_id === user?.id ? p.target_id : p.requester_id;
     const name = partnerId ? partnerProfiles[partnerId] : null;
-    return name || (p.requester_id === user?.id ? p.target_email : user?.email || '');
+    return name || (p.requester_id === user?.id ? p.target_email : p.requester_email || 'Identidade indisponível');
   };
 
   const getPermissionLabel = (p: Partnership) => {
-    if (p.requester_id === user?.id) {
-      return p.permission_level === 'full' ? 'Acesso total' : 'Apenas leitura';
-    }
-    return p.permission_level === 'full' ? 'Acesso total (concedido)' : 'Apenas leitura (concedido)';
+    const limited = p.permission_level === 'read';
+    if (!limited) return 'Ambos têm acesso total aos dados do outro.';
+    return p.requester_id === user?.id
+      ? 'Pode editar os dados do parceiro. O parceiro só pode consultar os seus.'
+      : 'Só pode consultar os dados do parceiro. O parceiro pode editar os seus.';
   };
 
   if (loading) {
@@ -221,14 +223,17 @@ const PartnershipSection: React.FC = () => {
           <div className="space-y-3">
             <div>
               <p className="text-sm font-medium">
-                Pedido de <span className="text-primary">{pendingReceived.target_email !== user?.email ? pendingReceived.target_email : getPartnerName(pendingReceived)}</span>
+                Pedido de <span className="text-primary">{pendingReceived.requester_email || 'Identidade indisponível'}</span>
               </p>
               <p className="text-xs text-muted-foreground">
-                Permissão: {pendingReceived.permission_level === 'full' ? 'Acesso total' : 'Apenas leitura'}
+                Ao aceitar, dá a esta pessoa acesso total aos seus dados financeiros, incluindo criar, editar e apagar movimentos.{' '}
+                {pendingReceived.permission_level === 'full'
+                  ? 'Também terá acesso total aos dados dela.'
+                  : 'Só poderá consultar os dados dela.'}
               </p>
             </div>
             <div className="flex gap-2">
-              <Button size="sm" onClick={() => handleAccept(pendingReceived.id)}>
+              <Button size="sm" disabled={!pendingReceived.requester_email} onClick={() => handleAccept(pendingReceived.id)}>
                 <Check className="mr-1 h-3 w-3" /> Aceitar
               </Button>
               <Button size="sm" variant="outline" onClick={() => handleReject(pendingReceived.id)}>
@@ -280,7 +285,8 @@ const PartnershipSection: React.FC = () => {
                   </SelectContent>
                 </Select>
                 <p className="text-xs text-muted-foreground">
-                  O parceiro terá acesso aos seus dados. Você terá sempre acesso total aos dados do parceiro.
+                  O destinatário verá o seu endereço de email. Se aceitar, terá acesso total aos dados dele.
+                  A permissão escolhida define o acesso do destinatário aos seus dados.
                 </p>
               </div>
               <Button onClick={handleSendInvite} disabled={!email.trim() || sending}>
