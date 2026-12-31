@@ -81,19 +81,9 @@ const PartnershipSection: React.FC = () => {
     }
     setSending(true);
     try {
-      // Find target user
-      const { data: targetId, error: rpcError } = await supabase.rpc('find_user_id_by_email' as any, { _email: email.trim().toLowerCase() });
-      if (rpcError) throw rpcError;
-      if (!targetId) {
-        toast.error('Não foi encontrada nenhuma conta com esse email');
-        setSending(false);
-        return;
-      }
-
       const { error } = await supabase.from('partnerships' as any).insert({
         requester_id: user.id,
         target_email: email.trim().toLowerCase(),
-        target_id: targetId,
         permission_level: permission,
         status: 'pending',
       });
@@ -102,7 +92,7 @@ const PartnershipSection: React.FC = () => {
         if (error.message?.includes('already has an active or pending partnership')) {
           toast.error('Já existe uma associação ativa ou pendente');
         } else {
-          throw error;
+          toast.error('Não foi possível enviar o pedido. Confirme o endereço e se ambas as contas têm o email confirmado.');
         }
       } else {
         toast.success('Pedido de associação enviado');
